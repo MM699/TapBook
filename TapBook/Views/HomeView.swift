@@ -1,5 +1,7 @@
+import PhotosUI
 import SwiftData
 import SwiftUI
+import VisionKit
 
 enum HomeFilter: String, CaseIterable, Identifiable {
     case all
@@ -505,7 +507,14 @@ struct TransactionEditorSheet: View {
     @State private var date: Date = .now
     @State private var category: SpendingCategory = .dining
     @State private var selectedAccount: String = "Visa"
+    @State private var currencyCode: String = "HKD"
     @FocusState private var isAmountFocused: Bool
+
+    @State private var showingCameraScanner = false
+    @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var isScanningReceipt = false
+    @State private var scanStatusMessage: String?
+    @State private var scanStatusIsError = false
 
     var isEditing: Bool { transaction != nil }
 
@@ -514,15 +523,74 @@ struct TransactionEditorSheet: View {
     }
 
     private var currencyPrefix: String {
-        guard let code = transaction?.currencyCode, !code.isEmpty, code != "HKD" else {
-            return "HK$"
-        }
-        return code
+        currencyCode.isEmpty || currencyCode == "HKD" ? "HK$" : currencyCode
     }
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    HStack(spacing: 10) {
+                        Button {
+                            isAmountFocused = false
+                            if VNDocumentCameraViewController.isSupported {
+                                showingCameraScanner = true
+                            } else {
+                                scanStatusIsError = true
+                                scanStatusMessage = lang.t(
+                                    "此裝置不支援相機掃描，請使用「相簿讀單」。",
+                                    "Camera scanner unavailable on this device. Use 'From Photo'."
+                                )
+                            }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "doc.text.viewfinder")
+                                    .font(.subheadline.weight(.bold))
+                                Text(lang.t("影相掃描", "Scan Receipt"))
+                                    .font(.subheadline.weight(.bold))
+                            }
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 11)
+                            .background(TapBookTheme.cobalt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+
+                        PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                            HStack(spacing: 6) {
+                                Image(systemName: "photo.on.rectangle")
+                                    .font(.subheadline.weight(.bold))
+                                Text(lang.t("相簿讀單", "From Photo"))
+                                    .font(.subheadline.weight(.bold))
+                            }
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 11)
+                            .background(Color(hex: "#7C3AED"), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .listRowInsets(EdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14))
+
+                    if isScanningReceipt {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text(lang.t("正在本機 OCR 辨識帳單...", "Scanning receipt on-device..."))
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(TapBookTheme.secondaryInk)
+                        }
+                    } else if let scanStatusMessage {
+                        Label(
+                            scanStatusMessage,
+                            systemImage: scanStatusIsError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill"
+                        )
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(scanStatusIsError ? TapBookTheme.amber : TapBookTheme.emerald)
+                    }
+                } header: {
+                    Text(lang.t("AI 本機掃描帳單（免打字）", "On-Device Receipt Scanner"))
+                }
+
                 Section(lang.t("金額與商戶", "Amount & Merchant")) {
                     HStack {
                         Text(currencyPrefix)
@@ -628,6 +696,7 @@ struct TransactionEditorSheet: View {
                     date = transaction.date
                     category = transaction.category
                     selectedAccount = transaction.accountName
+                    currencyCode = transaction.currencyCode.isEmpty ? "HKD" : transaction.currencyCode
                     if transaction.amount == 0 {
                         isAmountFocused = true
                     }
@@ -635,7 +704,104 @@ struct TransactionEditorSheet: View {
                     if let firstAccount = accounts.first {
                         selectedAccount = firstAccount.name
                     }
-                    isAmountFocused = true
+                }
+            }
+            .fullScreenCover(isPresented: $showingCameraScanner) {
+                DocumentCameraView { image in
+                    processScannedImage(image)
+                }
+                .ignoresSafeArea()
+            }
+            .onChange(of: selectedPhotoItem) { _, newItem in
+                guard let newItem else { return }
+                Task {
+                    if let data = try? await newItem.loadTransferable(type: Data.self),
+                       let image = UIImage(data: data) {
+                        await MainActor.run {
+                            processScannedImage(image)
+                        }
+                    }
+                    await MainActor.run {
+                        selectedPhotoItem = nil
+                    }
+                }
+            }
+        }
+    }
+
+    private func processScannedImage(_ image: UIImage) {
+        isScanningReceipt = true
+        scanStatusMessage = nil
+        scanStatusIsError = false
+        isAmountFocused = false
+
+        Task {
+            do {
+                let result = try await ReceiptScannerService.scan(image: image)
+                await MainActor.run {
+                    isScanningReceipt = false
+                    var filledFields: [String] = []
+
+                    if let scannedAmount = result.amount, scannedAmount > 0 {
+                        amountText = String(format: "%.2f", scannedAmount)
+                        currencyCode = result.currencyCode
+                        filledFields.append(lang.t("金額", "amount"))
+                    }
+
+                    if let scannedMerchant = result.merchant, !scannedMerchant.isEmpty {
+                        merchant = scannedMerchant
+                        filledFields.append(lang.t("商戶", "merchant"))
+                        let suggested = PersistenceController.shared.categorize(merchant: scannedMerchant, in: modelContext)
+                        if suggested != .other {
+                            category = suggested
+                        }
+                    } else {
+                        // Try matching any known HK merchant line across the whole receipt
+                        for line in result.rawLines {
+                            let suggested = PersistenceController.shared.categorize(merchant: line, in: modelContext)
+                            if suggested != .other {
+                                merchant = line
+                                category = suggested
+                                filledFields.append(lang.t("商戶", "merchant"))
+                                break
+                            }
+                        }
+                    }
+
+                    if let scannedDate = result.date {
+                        date = scannedDate
+                        filledFields.append(lang.t("日期", "date"))
+                    }
+
+                    if let accountHint = result.accountHint {
+                        let matched = PersistenceController.shared.matchAccount(for: accountHint, in: modelContext)
+                        selectedAccount = matched
+                    }
+
+                    if filledFields.isEmpty {
+                        scanStatusIsError = true
+                        scanStatusMessage = lang.t(
+                            "未能辨識金額或商戶，請重新影清啲單據或手動輸入。",
+                            "Could not detect amount or merchant. Please try a clearer photo or enter manually."
+                        )
+                    } else {
+                        scanStatusIsError = false
+                        let joined = filledFields.joined(separator: "、")
+                        scanStatusMessage = lang.t(
+                            "已自動填入\(joined)，請核對後按儲存！",
+                            "Auto-filled \(joined) — please review and tap Save!"
+                        )
+                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    }
+                }
+            } catch {
+                await MainActor.run {
+                    isScanningReceipt = false
+                    scanStatusIsError = true
+                    scanStatusMessage = lang.t(
+                        "辨識失敗：\(error.localizedDescription)",
+                        "Scan failed: \(error.localizedDescription)"
+                    )
                 }
             }
         }
@@ -681,6 +847,7 @@ struct TransactionEditorSheet: View {
             transaction.date = date
             transaction.category = category
             transaction.accountName = selectedAccount
+            transaction.currencyCode = currencyCode
         } else {
             let record = TransactionRecord(
                 amount: amount,
@@ -689,7 +856,8 @@ struct TransactionEditorSheet: View {
                 date: date,
                 category: category,
                 accountName: selectedAccount,
-                source: .manual
+                source: .manual,
+                currencyCode: currencyCode
             )
             modelContext.insert(record)
         }
