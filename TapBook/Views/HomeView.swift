@@ -715,11 +715,34 @@ struct TransactionEditorSheet: View {
             }
             .onChange(of: selectedPhotoItem) { _, newItem in
                 guard let newItem else { return }
+                isScanningReceipt = true
+                scanStatusMessage = nil
+                scanStatusIsError = false
                 Task {
-                    if let data = try? await newItem.loadTransferable(type: Data.self),
-                       let image = UIImage(data: data) {
+                    do {
+                        if let data = try await newItem.loadTransferable(type: Data.self),
+                           let image = UIImage(data: data) {
+                            await MainActor.run {
+                                processScannedImage(image)
+                            }
+                        } else {
+                            await MainActor.run {
+                                isScanningReceipt = false
+                                scanStatusIsError = true
+                                scanStatusMessage = lang.t(
+                                    "無法讀取相片，請確認相片已從 iCloud 下載後再試。",
+                                    "Could not load photo. Make sure it is downloaded from iCloud and try again."
+                                )
+                            }
+                        }
+                    } catch {
                         await MainActor.run {
-                            processScannedImage(image)
+                            isScanningReceipt = false
+                            scanStatusIsError = true
+                            scanStatusMessage = lang.t(
+                                "讀取相片失敗：\(error.localizedDescription)",
+                                "Failed to load photo: \(error.localizedDescription)"
+                            )
                         }
                     }
                     await MainActor.run {
@@ -777,6 +800,7 @@ struct TransactionEditorSheet: View {
                     if let accountHint = result.accountHint {
                         let matched = PersistenceController.shared.matchAccount(for: accountHint, in: modelContext)
                         selectedAccount = matched
+                        filledFields.append(lang.t("付款帳戶", "account"))
                     }
 
                     if filledFields.isEmpty {
