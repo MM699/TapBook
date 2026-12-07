@@ -684,11 +684,18 @@ final class PersistenceController {
     }
 
     func categorize(merchant: String, in context: ModelContext) -> SpendingCategory {
-        let lower = merchant.lowercased()
+        let lower = merchant.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !lower.isEmpty else { return .other }
+
         let descriptor = FetchDescriptor<MerchantRule>()
         if let rules = try? context.fetch(descriptor) {
-            // Prefer custom rules first, then default rules
-            let sortedRules = rules.sorted { !$0.isDefault && $1.isDefault }
+            // 1. Prefer custom/learned rules first (longest keyword wins), then default rules (longest keyword wins)
+            let sortedRules = rules.sorted { lhs, rhs in
+                if lhs.isDefault != rhs.isDefault {
+                    return !lhs.isDefault
+                }
+                return lhs.keyword.count > rhs.keyword.count
+            }
             for rule in sortedRules {
                 let key = rule.keyword.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                 if !key.isEmpty && lower.contains(key) {
@@ -696,8 +703,148 @@ final class PersistenceController {
                 }
             }
         }
+
+        // 2. Fallback to built-in Hong Kong industry & brand keyword dictionary
+        for (category, keywords) in Self.builtInIndustryRules {
+            for keyword in keywords where lower.contains(keyword) {
+                return category
+            }
+        }
+
         return .other
     }
+
+    private static let nonLearnableMerchants: Set<String> = {
+        var names: Set<String> = [
+            "apple pay", "八達通消費", "octopus", "payme 消費", "alipayhk 消費", "八達通增值"
+        ]
+        for cat in SpendingCategory.allCases {
+            names.insert(cat.displayName(isChinese: true).lowercased())
+            names.insert(cat.displayName(isChinese: false).lowercased())
+        }
+        return names
+    }()
+
+    /// Learns a custom `MerchantRule` when the user manually sets or corrects a transaction's category.
+    @discardableResult
+    func learnCategory(merchant: String, category: SpendingCategory, in context: ModelContext) -> Bool {
+        let trimmed = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lower = trimmed.lowercased()
+        guard !trimmed.isEmpty, !Self.nonLearnableMerchants.contains(lower) else {
+            return false
+        }
+
+        let descriptor = FetchDescriptor<MerchantRule>()
+        let rules = (try? context.fetch(descriptor)) ?? []
+
+        // Update existing custom rule for the same merchant if present
+        if let existingCustom = rules.first(where: { !$0.isDefault && $0.keyword.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == lower }) {
+            guard existingCustom.category != category else { return false }
+            existingCustom.category = category
+            try? context.save()
+            return true
+        }
+
+        // Only insert a new learned rule if the current categorization doesn't already match
+        let currentMatch = categorize(merchant: trimmed, in: context)
+        guard currentMatch != category else { return false }
+        // Don't create a new rule just to map to `.other` unless overriding an existing non-other auto-match
+        if category == .other && currentMatch == .other {
+            return false
+        }
+
+        context.insert(MerchantRule(keyword: trimmed, category: category, isDefault: false))
+        try? context.save()
+        return true
+    }
+
+    private static let builtInIndustryRules: [(SpendingCategory, [String])] = [
+        (.coffee, [
+            "pret a manger", "blue bottle", "cupping room", "flash coffee", "luckin", "瑞幸",
+            "貢茶", "gong cha", "一芳", "迷客夏", "milksha", "吃茶三千", "茶百道", "霸王茶姬", "chagee",
+            "comebuy", "coco都可", "賞茶", "茶飲", "手搖", "奶茶", "咖啡", "espresso", "roaster",
+            "tea house", "bubble tea", "boba"
+        ]),
+        (.convenience, [
+            "7-11", "7 11", "van go", "vango", "ok 便利店", "便利店", "convenience"
+        ]),
+        (.dining, [
+            "譚仔三哥", "雲桂香", "南記", "敏華", "翠華", "翠河", "銀龍", "一粥麵", "美心mx",
+            "元気", "元氣", "爭鮮", "牛角", "溫野菜", "敘福樓", "稻香", "添好運", "點點心",
+            "shake shack", "five guys", "mos burger", "burger king", "pizza hut", "必勝客",
+            "jollibee", "快樂蜂", "subway", "nando", "outback", "意粉屋", "spaghetti house",
+            "pepper lunch", "yoshinoya", "sukiya", "すき家", "松屋", "丸龜", "marugame",
+            "一蘭", "ichiran", "海底撈", "牛大人", "openrice", "ubereats",
+            "茶餐廳", "餐廳", "冰室", "冰廳", "酒樓", "酒家", "海鮮", "火鍋", "打邊爐",
+            "燒肉", "烤肉", "燒味", "點心", "飲茶", "拉麵", "烏冬", "車仔麵", "雲吞麵",
+            "粉麵", "麵館", "麵家", "米線", "壽司", "刺身", "居酒屋", "食堂", "小廚", "小館",
+            "私房菜", "甜品", "糖水", "雪糕", "蛋糕", "麵包", "餅店", "西餅", "烘焙",
+            "restaurant", "bistro", "diner", "kitchen", "eatery", "noodle", "ramen",
+            "sushi", "izakaya", "bbq", "hotpot", "dim sum", "bakery", "patisserie",
+            "gelato", "dessert", "burger", "pizza", "steak", "grill", "food court", "canteen"
+        ]),
+        (.groceries, [
+            "marketplace", "jasons", "citysuper", "city'super", "yata", "一田", "apita", "uny",
+            "freshmart", "marks and spencer", "m&s food", "優品360", "best mart 360",
+            "大生", "價真棧", "阿信屋", "建華", "街市", "pandamart",
+            "超級市場", "超市", "食品", "糧油", "凍肉", "水果", "生果", "鮮果",
+            "supermarket", "grocery", "groceries", "fresh market"
+        ]),
+        (.transport, [
+            "龍運", "新巴", "電車", "tramways", "天星小輪", "star ferry", "渡輪", "ferry",
+            "小巴", "minibus", "hk taxi", "didi", "高德", "機場快綫", "airport express",
+            "高鐵", "易通行", "hketoll", "快易通", "autotoll",
+            "shell", "esso", "caltex", "加德士", "sinopec", "中石化", "petrochina", "中石油",
+            "tesla supercharger", "停車場", "泊車", "隧道", "油站", "入油", "車費",
+            "機票", "航空", "國泰", "cathay", "hk express", "快運",
+            "parking", "carpark", "car park", "tunnel", "toll", "petrol", "gas station",
+            "airlines", "airways"
+        ]),
+        (.health, [
+            "龍豐", "lung fung", "華潤堂", "位元堂", "余仁生", "同仁堂", "卓健", "quality healthcare",
+            "盈健", "human health", "養和", "聖德肋撒", "仁安", "浸會醫院", "港怡", "明德",
+            "藥房", "藥行", "西藥", "中醫", "診所", "醫務所", "醫務中心", "醫院",
+            "牙醫", "牙科", "眼科", "物理治療", "體檢", "保健", "眼鏡",
+            "clinic", "medical", "hospital", "dental", "dentist", "pharmacy",
+            "dispensary", "doctor", "physio", "optical"
+        ]),
+        (.entertainment, [
+            "英皇戲院", "百老匯院線", "百老匯電影", "嘉禾", "golden harvest", "cinema city",
+            "youtube", "apple tv", "apple music", "kkbox", "moov", "now tv", "viu",
+            "playstation", "psn", "nintendo", "steam", "xbox",
+            "海洋公園", "ocean park", "迪士尼", "disneyland", "klook", "kkday",
+            "trip.com", "agoda", "booking.com", "airbnb", "cityline", "urbtix", "城市售票網", "快達票",
+            "電影", "影院", "門票", "演唱會", "卡拉ok", "唱k", "桌遊", "密室", "遊樂場",
+            "健身", "pure fitness", "24/7 fitness", "anytime fitness", "gym", "fitness",
+            "movie", "theatre", "theater", "ticket", "concert", "karaoke", "bowling",
+            "arcade", "gaming", "酒店", "hotel"
+        ]),
+        (.bills, [
+            "中電", "clp", "港燈", "hk electric", "煤氣", "towngas", "水務署", "差餉", "稅務局",
+            "csl", "1010", "smartone", "數碼通", "3hk", "中國移動", "cmhk", "sosim", "club sim",
+            "hkbn", "香港寬頻", "netvigator", "網上行", "pccw", "電訊盈科",
+            "icloud", "google one", "chatgpt", "openai", "claude", "anthropic", "cursor",
+            "github", "dropbox", "microsoft 365", "adobe",
+            "aia", "友邦", "prudential", "保誠", "manulife", "宏利", "fwd", "富衛",
+            "bupa", "保柏", "bowtie", "保泰", "axa", "安盛", "zurich", "蘇黎世",
+            "管理費", "電費", "水費", "煤氣費", "寬頻", "電話費", "月費", "保險", "保費",
+            "租金", "交租", "學費", "捐款",
+            "utility", "telecom", "broadband", "mobile plan", "insurance",
+            "subscription", "membership", "tuition", "rent"
+        ]),
+        (.shopping, [
+            "muji", "無印", "實惠", "pricerite", "日本城", "jhc", "豐澤", "fortress",
+            "百老滙", "百老匯", "broadway", "衛訊", "wilson", "蘇寧", "suning",
+            "誠品", "eslite", "商務印書館", "三聯書店", "中華書局", "sasa", "莎莎", "sephora",
+            "nike", "adidas", "new balance", "lululemon", "h&m",
+            "淘寶", "taobao", "tmall", "天貓", "jd.com", "京東", "amazon", "pinduoduo", "拼多多",
+            "zalora", "farfetch", "ssense", "carousell", "app store", "itunes",
+            "百貨", "書店", "電器", "數碼", "服裝", "時裝", "波鞋", "鞋店", "精品",
+            "文具", "家居", "傢俬", "化妝品", "護膚", "珠寶", "鐘錶",
+            "department store", "bookstore", "electronics", "boutique", "fashion",
+            "apparel", "cosmetics", "jewelry"
+        ])
+    ]
 
     static func parseAmount(from input: String) -> Double? {
         let cleaned = input

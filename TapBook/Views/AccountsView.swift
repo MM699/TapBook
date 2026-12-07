@@ -60,20 +60,26 @@ struct AccountsView: View {
 
                 Section {
                     ForEach(templates) { template in
-                        HStack {
-                            Image(systemName: template.iconName)
-                                .foregroundStyle(template.category.color)
-                                .frame(width: 28)
+                        HStack(spacing: 12) {
+                            SolidIconBadge(
+                                systemName: template.iconName,
+                                color: template.category.color,
+                                size: 36,
+                                cornerRadius: 10,
+                                font: .subheadline.weight(.bold)
+                            )
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(template.title(isChinese: lang.isChinese))
-                                    .font(.body.weight(.medium))
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(TapBookTheme.primaryInk)
                                 Text("\(template.merchant) · \(template.accountName)")
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(TapBookTheme.secondaryInk)
                             }
                             Spacer()
                             Text(lang.formatCurrency(template.amount))
-                                .font(.subheadline.weight(.semibold))
+                                .font(.subheadline.weight(.bold).monospacedDigit())
+                                .foregroundStyle(TapBookTheme.primaryInk)
                         }
                         .contentShape(Rectangle())
                         .onTapGesture {
@@ -91,11 +97,15 @@ struct AccountsView: View {
                         showingAddTemplate = true
                     } label: {
                         Label(lang.t("新增一鍵快記模板", "Add Quick Tap Template"), systemImage: "plus.circle.fill")
+                            .fontWeight(.semibold)
+                            .foregroundStyle(TapBookTheme.cobalt)
                     }
                 } header: {
                     Text(lang.t("八達通／常用一鍵快記模板", "Octopus & Quick Tap Templates"))
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(TapBookTheme.canvasBackground)
             .navigationTitle(lang.t("帳戶與卡片", "Accounts"))
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
@@ -128,25 +138,34 @@ struct AccountCardRow: View {
     let monthlySpent: Double
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label(account.name, systemImage: account.iconName)
-                    .font(.headline)
+        let colors = TapBookTheme.accountGradient(for: account)
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                Image(systemName: account.iconName)
+                    .font(.body.weight(.bold))
                     .foregroundStyle(.white)
+                    .frame(width: 34, height: 34)
+                    .background(.white.opacity(0.22), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                Text(account.name)
+                    .font(.headline.weight(.bold))
+                    .foregroundStyle(.white)
+
                 Spacer()
+
                 Text(account.type.displayName(isChinese: lang.isChinese))
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.9))
-                    .padding(.horizontal, 8)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 9)
                     .padding(.vertical, 4)
-                    .background(.white.opacity(0.2), in: Capsule())
+                    .background(.white.opacity(0.22), in: Capsule())
             }
 
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(lang.t("今月支出", "This Month"))
-                        .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.8))
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(.white.opacity(0.84))
                     Text(lang.formatCurrency(monthlySpent))
                         .font(.title2.weight(.bold).monospacedDigit())
                         .foregroundStyle(.white)
@@ -155,22 +174,26 @@ struct AccountCardRow: View {
                 if !account.walletMatchKeywords.isEmpty {
                     Text(lang.t("關鍵字：\(account.walletMatchKeywords)", "Match: \(account.walletMatchKeywords)"))
                         .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.75))
+                        .foregroundStyle(.white.opacity(0.82))
                         .lineLimit(1)
-                        .frame(maxWidth: 160, alignment: .trailing)
+                        .frame(maxWidth: 165, alignment: .trailing)
                 }
             }
         }
-        .padding(16)
+        .padding(18)
         .background(
             LinearGradient(
-                colors: [Color(hex: account.colorHex), Color(hex: account.colorHex).opacity(0.78)],
+                colors: colors,
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             ),
-            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
         )
-        .shadow(color: Color(hex: account.colorHex).opacity(0.25), radius: 6, y: 3)
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(.white.opacity(0.18), lineWidth: 1)
+        )
+        .shadow(color: (colors.last ?? Color(hex: account.colorHex)).opacity(0.32), radius: 8, y: 4)
     }
 }
 

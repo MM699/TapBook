@@ -103,9 +103,9 @@ struct HomeView: View {
                         transactionsListSection
                     }
                     .padding(.horizontal)
-                    .padding(.bottom, 88)
+                    .padding(.bottom, 108)
                 }
-                .background(Color(.systemGroupedBackground))
+                .background(TapBookTheme.canvasBackground)
                 .searchable(
                     text: $searchText,
                     prompt: lang.t("搜尋商戶、卡片或備註", "Search merchant, card, or note")
@@ -116,7 +116,7 @@ struct HomeView: View {
                     showingAddSheet = true
                 } label: {
                     Image(systemName: "plus")
-                        .font(.title2.weight(.semibold))
+                        .font(.title2.weight(.bold))
                         .foregroundStyle(.white)
                         .frame(width: 58, height: 58)
                         .background(
@@ -127,7 +127,7 @@ struct HomeView: View {
                             ),
                             in: Circle()
                         )
-                        .shadow(color: .black.opacity(0.2), radius: 8, y: 4)
+                        .shadow(color: Color(hex: "#1D4ED8").opacity(0.35), radius: 10, y: 5)
                 }
                 .padding(.trailing, 20)
                 .padding(.bottom, 20)
@@ -162,30 +162,30 @@ struct HomeView: View {
         let remaining = max(monthlyBudget - monthlyTotal, 0)
 
         return VStack(alignment: .leading, spacing: 14) {
-            HStack {
+            HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(lang.t("今月總支出", "This Month"))
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.85))
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.white.opacity(0.82))
                     Text(lang.formatCurrency(monthlyTotal))
-                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                        .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
                         .foregroundStyle(.white)
                 }
                 Spacer()
-                VStack(alignment: .trailing, spacing: 4) {
+                VStack(alignment: .trailing, spacing: 6) {
                     Label(
                         lang.t("\(autoLoggedCount) 筆自動", "\(autoLoggedCount) Auto"),
                         systemImage: "wave.3.right.circle.fill"
                     )
-                    .font(.caption.weight(.semibold))
+                    .font(.caption.weight(.bold))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, 11)
                     .padding(.vertical, 5)
-                    .background(.white.opacity(0.2), in: Capsule())
+                    .background(TapBookTheme.amber, in: Capsule())
 
                     Text(lang.formatMonthTitle(.now))
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.8))
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.white.opacity(0.82))
                 }
             }
 
@@ -194,13 +194,13 @@ struct HomeView: View {
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             Capsule()
-                                .fill(.white.opacity(0.25))
+                                .fill(.white.opacity(0.22))
                             Capsule()
-                                .fill(progress >= 0.9 ? Color.orange : Color.white)
-                                .frame(width: geo.size.width * progress)
+                                .fill(progress >= 0.9 ? TapBookTheme.amber : TapBookTheme.emerald)
+                                .frame(width: max(geo.size.width * progress, progress > 0 ? 8 : 0))
                         }
                     }
-                    .frame(height: 7)
+                    .frame(height: 8)
 
                     HStack {
                         Text(lang.t(
@@ -213,22 +213,23 @@ struct HomeView: View {
                             ? lang.t("超支 \(lang.formatCurrency(monthlyTotal - monthlyBudget))", "Over by \(lang.formatCurrency(monthlyTotal - monthlyBudget))")
                             : lang.t("尚餘 \(lang.formatCurrency(remaining))", "\(lang.formatCurrency(remaining)) left")
                         )
+                        .fontWeight(.semibold)
                     }
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.9))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.white.opacity(0.92))
                 }
             }
         }
         .padding(20)
         .background(
             LinearGradient(
-                colors: [Color(hex: "#1E3A8A"), Color(hex: "#2563EB"), Color(hex: "#0EA5E9")],
+                colors: [TapBookTheme.midnightNavy, TapBookTheme.cobalt, TapBookTheme.oceanCyan],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             ),
-            in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+            in: RoundedRectangle(cornerRadius: 24, style: .continuous)
         )
-        .shadow(color: Color(hex: "#1D4ED8").opacity(0.25), radius: 10, y: 5)
+        .shadow(color: TapBookTheme.cobalt.opacity(0.28), radius: 12, y: 6)
     }
 
     // MARK: - Quick Templates (Octopus 1-Tap)
@@ -238,7 +239,7 @@ struct HomeView: View {
             HStack {
                 Text(lang.t("一鍵快記（八達通 / 常用）", "Quick Tap (Octopus & Frequent)"))
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(TapBookTheme.secondaryInk)
                 Spacer()
             }
 
@@ -248,25 +249,29 @@ struct HomeView: View {
                         Button {
                             logQuickTemplate(template)
                         } label: {
-                            HStack(spacing: 8) {
+                            HStack(spacing: 9) {
                                 Image(systemName: template.iconName)
-                                    .font(.subheadline)
-                                    .foregroundStyle(template.category.color)
-                                    .frame(width: 28, height: 28)
-                                    .background(template.category.color.opacity(0.14), in: Circle())
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 30, height: 30)
+                                    .background(template.category.color, in: Circle())
 
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(template.title(isChinese: lang.isChinese))
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(.primary)
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(TapBookTheme.primaryInk)
                                     Text("\(lang.formatCurrency(template.amount)) · \(template.accountName)")
-                                        .font(.caption2)
-                                        .foregroundStyle(.secondary)
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundStyle(TapBookTheme.secondaryInk)
                                 }
                             }
                             .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .padding(.vertical, 9)
+                            .background(TapBookTheme.cardSurface, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                    .stroke(TapBookTheme.cardBorder, lineWidth: 1)
+                            )
                         }
                         .buttonStyle(.plain)
                     }
@@ -288,13 +293,17 @@ struct HomeView: View {
                         }
                     } label: {
                         Text(filter.title(isChinese: lang.isChinese))
-                            .font(.subheadline.weight(isSelected ? .semibold : .regular))
-                            .foregroundStyle(isSelected ? .white : .primary)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 7)
+                            .font(.subheadline.weight(isSelected ? .bold : .medium))
+                            .foregroundStyle(isSelected ? .white : TapBookTheme.primaryInk)
+                            .padding(.horizontal, 15)
+                            .padding(.vertical, 8)
                             .background(
-                                isSelected ? Color(hex: "#2563EB") : Color(.secondarySystemGroupedBackground),
+                                isSelected ? TapBookTheme.cobalt : TapBookTheme.cardSurface,
                                 in: Capsule()
+                            )
+                            .overlay(
+                                Capsule()
+                                    .stroke(isSelected ? Color.clear : TapBookTheme.cardBorder, lineWidth: 1)
                             )
                     }
                     .buttonStyle(.plain)
@@ -332,15 +341,15 @@ struct HomeView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
                                 Text(lang.formatDayHeader(group.day))
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.secondary)
+                                    .font(.subheadline.weight(.bold))
+                                    .foregroundStyle(TapBookTheme.primaryInk)
                                 Spacer()
                                 let daySum = group.items
                                     .filter { !excludeTopUpFromTotal || $0.category != .octopusTopUp }
                                     .reduce(0) { $0 + $1.amount }
                                 Text(lang.formatCurrency(daySum))
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.secondary)
+                                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(TapBookTheme.secondaryInk)
                             }
                             .padding(.horizontal, 4)
 
@@ -365,11 +374,16 @@ struct HomeView: View {
                                         }
 
                                     if record.id != group.items.last?.id {
-                                        Divider().padding(.leading, 62)
+                                        Divider().padding(.leading, 66)
                                     }
                                 }
                             }
-                            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .background(TapBookTheme.cardSurface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                    .stroke(TapBookTheme.cardBorder, lineWidth: 1)
+                            )
+                            .shadow(color: .black.opacity(0.04), radius: 6, y: 2)
                         }
                     }
                 }
@@ -422,32 +436,34 @@ struct TransactionRowView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: record.category.icon)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(record.category.color)
-                .frame(width: 40, height: 40)
-                .background(record.category.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            SolidIconBadge(
+                systemName: record.category.icon,
+                color: record.category.color,
+                size: 42,
+                cornerRadius: 12
+            )
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text(record.merchant)
-                        .font(.body.weight(.medium))
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(TapBookTheme.primaryInk)
                         .lineLimit(1)
                     if record.source == .appleWallet {
                         Image(systemName: "wave.3.right.circle.fill")
                             .font(.caption)
-                            .foregroundStyle(.blue)
+                            .foregroundStyle(TapBookTheme.cobalt)
                     }
                 }
                 HStack(spacing: 6) {
                     Text(record.category.displayName(isChinese: lang.isChinese))
-                    Text("·")
-                    Text(record.accountName)
-                    Text("·")
-                    Text(lang.formatTime(record.date))
+                        .font(.caption)
+                        .foregroundStyle(TapBookTheme.secondaryInk)
+                    AccountPillTag(name: record.accountName)
+                    Text("· \(lang.formatTime(record.date))")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(TapBookTheme.secondaryInk)
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
                 .lineLimit(1)
             }
 
@@ -455,15 +471,15 @@ struct TransactionRowView: View {
 
             if record.amount == 0 {
                 Text(lang.t("待補金額", "Needs Amount"))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.orange)
-                    .padding(.horizontal, 8)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 9)
                     .padding(.vertical, 4)
-                    .background(Color.orange.opacity(0.15), in: Capsule())
+                    .background(TapBookTheme.amber, in: Capsule())
             } else {
                 Text("-\(lang.formatCurrency(record.amount, currencyCode: record.currencyCode))")
-                    .font(.body.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(.primary)
+                    .font(.body.weight(.bold).monospacedDigit())
+                    .foregroundStyle(TapBookTheme.primaryInk)
             }
         }
         .padding(.horizontal, 14)
@@ -530,7 +546,7 @@ struct TransactionEditorSheet: View {
                         }
                 }
 
-                Section(lang.t("分類與帳戶", "Category & Account")) {
+                Section {
                     Picker(lang.t("分類", "Category"), selection: $category) {
                         ForEach(SpendingCategory.allCases) { cat in
                             Label(cat.displayName(isChinese: lang.isChinese), systemImage: cat.icon)
@@ -550,6 +566,19 @@ struct TransactionEditorSheet: View {
                     }
 
                     DatePicker(lang.t("日期時間", "Date & Time"), selection: $date)
+                } header: {
+                    Text(lang.t("分類與帳戶", "Category & Account"))
+                } footer: {
+                    let trimmed = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !trimmed.isEmpty,
+                       !Self.genericMerchants.contains(trimmed),
+                       let transaction,
+                       transaction.category != category {
+                        Text(lang.t(
+                            "儲存後將自動記住「\(trimmed)」的分類，下次記帳會自動歸類。",
+                            "TapBook will remember this category for \"\(trimmed)\" next time."
+                        ))
+                    }
                 }
 
                 Section(lang.t("備註", "Note")) {
@@ -612,7 +641,7 @@ struct TransactionEditorSheet: View {
         }
     }
 
-    private static let genericMerchants: Set<String> = ["Apple Pay", "八達通消費", "Octopus"]
+    private static let genericMerchants: Set<String> = ["Apple Pay", "八達通消費", "Octopus", "PayMe 消費", "AlipayHK 消費"]
 
     private static func cleanedPendingNote(_ raw: String) -> String {
         raw
@@ -665,6 +694,14 @@ struct TransactionEditorSheet: View {
             modelContext.insert(record)
         }
         try? modelContext.save()
+
+        // Automatically learn merchant -> category for future auto-logging & manual entry
+        PersistenceController.shared.learnCategory(
+            merchant: finalMerchant,
+            category: category,
+            in: modelContext
+        )
+
         dismiss()
     }
 }

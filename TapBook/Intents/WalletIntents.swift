@@ -1,5 +1,7 @@
 import AppIntents
 import Foundation
+import UIKit
+import Vision
 
 // MARK: - AppEnum for Category Selection in Shortcuts / Siri
 
@@ -216,6 +218,9 @@ struct LogFromNotificationIntent: AppIntent {
         )
 
         guard let record else {
+            PersistenceController.shared.appendDebugLog(
+                "Notif Duplicate skipped | amount=\(parsed.amount) merchant='\(parsed.merchant)' hint='\(parsed.accountHint)'"
+            )
             return .result(dialog: "已略過重複紀錄。/ Duplicate skipped.")
         }
 
@@ -227,6 +232,108 @@ struct LogFromNotificationIntent: AppIntent {
         return .result(
             dialog: "已記帳 \(record.merchant) \(formatted)（\(record.accountName)）"
         )
+    }
+}
+
+// MARK: - Screenshot OCR Auto-Log Intent (Ideal for PayMe / AlipayHK / FPS Success Screens)
+
+struct LogFromScreenshotIntent: AppIntent {
+    static var title: LocalizedStringResource = "從付款截圖自動記帳 / Log From Payment Screenshot"
+    static var description = IntentDescription(
+        "配合捷徑「截取螢幕截圖」（可綁定機背輕點或 Action Button），離線 OCR 辨認 PayMe、AlipayHK 或轉數快付款成功畫面並自動記帳。/ Run on-device OCR on a PayMe, AlipayHK, or FPS payment screenshot and log automatically."
+    )
+    static var openAppWhenRun: Bool = false
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
+
+    @Parameter(
+        title: "付款截圖 / Payment Screenshot",
+        description: "填入捷徑「截取螢幕截圖」的輸出影像",
+        supportedTypeIdentifiers: ["public.image"]
+    )
+    var image: IntentFile
+
+    @Parameter(
+        title: "來源帳戶（可選）/ Account Hint (Optional)",
+        description: "可留空自動辨認，或手動填入 PayMe / AlipayHK"
+    )
+    var appName: String?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("從截圖自動記帳 \(\.$image)") {
+            \.$appName
+        }
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let uiImage = UIImage(data: image.data), let cgImage = uiImage.cgImage else {
+            PersistenceController.shared.appendDebugLog("Screenshot failed | invalid image data")
+            return .result(dialog: "無法讀取截圖影像。/ Could not read screenshot image.")
+        }
+
+        let ocrText = await Self.recognizeText(in: cgImage)
+        guard !ocrText.isEmpty else {
+            PersistenceController.shared.appendDebugLog("Screenshot ignored | empty OCR text")
+            return .result(dialog: "截圖中找不到文字。/ No text detected in screenshot.")
+        }
+
+        let rawApp = appName ?? ""
+        guard let parsed = NotificationParser.parse(
+            title: "",
+            subtitle: "",
+            body: ocrText,
+            appName: rawApp
+        ) else {
+            let preview = ocrText.replacingOccurrences(of: "\n", with: " ").prefix(120)
+            PersistenceController.shared.appendDebugLog("Screenshot ignored | ocr='\(preview)'")
+            return .result(dialog: "截圖中找不到付款金額。/ No payment amount found in screenshot.")
+        }
+
+        let record = PersistenceController.shared.autoLogWalletTransaction(
+            numericAmount: parsed.amount,
+            merchant: parsed.merchant,
+            cardName: parsed.accountHint,
+            explicitCategory: parsed.categoryOverride,
+            source: .appleWallet,
+            currencyCode: parsed.currencyCode,
+            allowPendingZero: false
+        )
+
+        guard let record else {
+            PersistenceController.shared.appendDebugLog(
+                "Screenshot Duplicate skipped | amount=\(parsed.amount) merchant='\(parsed.merchant)' hint='\(parsed.accountHint)'"
+            )
+            return .result(dialog: "已略過重複紀錄。/ Duplicate skipped.")
+        }
+
+        PersistenceController.shared.appendDebugLog(
+            "Screenshot Logged \(record.currencyCode) \(String(format: "%.2f", record.amount)) | merchant='\(record.merchant)' -> \(record.accountName)"
+        )
+        let symbol = record.currencyCode == "HKD" ? "HK$" : "\(record.currencyCode) "
+        let formatted = String(format: "\(symbol)%.2f", record.amount)
+        return .result(
+            dialog: "已記帳 \(record.merchant) \(formatted)（\(record.accountName)）"
+        )
+    }
+
+    private static func recognizeText(in cgImage: CGImage) async -> String {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let request = VNRecognizeTextRequest()
+                request.recognitionLevel = .accurate
+                request.recognitionLanguages = ["zh-Hant", "en-US"]
+                request.usesLanguageCorrection = true
+
+                let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+                do {
+                    try handler.perform([request])
+                    let lines = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+                    continuation.resume(returning: lines.joined(separator: "\n"))
+                } catch {
+                    continuation.resume(returning: "")
+                }
+            }
+        }
     }
 }
 

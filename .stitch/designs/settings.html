@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-HK"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>TapBook — 設定</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed": "#e0e3e8",
+            "on-secondary-fixed": "#181c20",
+            "surface-variant": "#e2e1ed",
+            "tertiary-container": "#a73400",
+            "error": "#ba1a1a",
+            "surface-container-high": "#e8e7f3",
+            "secondary": "#5b5f63",
+            "background": "#faf8ff",
+            "surface-container-highest": "#e2e1ed",
+            "jade-healthy": "#0F766E",
+            "outline-variant": "#c4c5d7",
+            "outline": "#747686",
+            "secondary-fixed-dim": "#c3c7cc",
+            "inverse-primary": "#b7c4ff",
+            "amber-pending": "#D97706",
+            "on-tertiary-container": "#ffc9b7",
+            "primary-fixed-dim": "#b7c4ff",
+            "surface-container": "#ededf9",
+            "primary": "#0037b0",
+            "secondary-container": "#dde0e5",
+            "on-tertiary-fixed-variant": "#832700",
+            "on-error-container": "#93000a",
+            "on-tertiary": "#ffffff",
+            "surface-dim": "#d9d9e5",
+            "tertiary-fixed": "#ffdbcf",
+            "on-secondary": "#ffffff",
+            "inverse-surface": "#2e3039",
+            "surface-tint": "#2151da",
+            "hairline-fog": "rgba(20, 22, 26, 0.08)",
+            "on-secondary-container": "#5f6367",
+            "inverse-on-surface": "#f0f0fb",
+            "on-secondary-fixed-variant": "#43474b",
+            "error-container": "#ffdad6",
+            "surface": "#faf8ff",
+            "slate-graphite": "#646B78",
+            "on-tertiary-fixed": "#390c00",
+            "primary-fixed": "#dce1ff",
+            "canvas-alabaster": "#F6F7F9",
+            "on-primary-container": "#cad3ff",
+            "primary-container": "#1d4ed8",
+            "on-primary-fixed": "#001551",
+            "crisp-paper": "#FFFFFF",
+            "surface-container-lowest": "#ffffff",
+            "surface-bright": "#faf8ff",
+            "on-surface-variant": "#434655",
+            "tertiary": "#7f2500",
+            "on-error": "#ffffff",
+            "tertiary-fixed-dim": "#ffb59c",
+            "on-primary-fixed-variant": "#0039b5",
+            "on-primary": "#ffffff",
+            "on-background": "#1a1b23",
+            "obsidian-charcoal": "#14161A",
+            "surface-container-low": "#f3f2fe",
+            "on-surface": "#1a1b23"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "16px",
+            "space-xs": "4px",
+            "space-sm": "8px",
+            "space-xl": "24px",
+            "space-lg": "16px",
+            "space-md": "12px",
+            "margin": "16px"
+          },
+          "fontFamily": {
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "tabular-num": ["JetBrains Mono"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "caption": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "tabular-num": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-md": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-sm": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .ios-switch-track {
+      transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .ios-switch-thumb {
+      transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="text-obsidian-charcoal min-h-screen flex flex-col items-center antialiased bg-[#E9EEF5]">
+<!-- Mobile App Shell Container (390px iOS Viewport) -->
+<div class="w-full max-w-[390px] min-h-screen flex flex-col relative pb-24 bg-[#E9EEF5]">
+<!-- TopAppBar (Shared Component) -->
+<header class="sticky top-0 z-40 backdrop-blur-md flex justify-between items-center w-full px-4 h-14 bg-[#E9EEF5]/90">
+<button aria-label="帳戶" class="w-11 h-11 flex items-center justify-center rounded-full text-primary hover:bg-surface-container-low active:scale-95 transition-transform duration-150" data-icon="account_balance_wallet" type="button">
+<span class="material-symbols-outlined text-[22px]">account_balance_wallet</span>
+</button>
+<span class="font-headline-md text-headline-md font-extrabold tracking-tight text-obsidian-charcoal">TapBook</span>
+<button aria-label="搜尋" class="w-11 h-11 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-transform duration-150" data-icon="search" type="button">
+<span class="material-symbols-outlined text-[22px]">search</span>
+</button>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-4 pt-1 pb-6 space-y-5">
+<!-- 1. Header: Clean iOS navigation title "設定" (left-aligned bold) -->
+<div class="pt-1 pb-0.5">
+<h1 class="font-headline-lg text-headline-lg font-bold text-obsidian-charcoal tracking-tight">設定</h1>
+</div>
+<!-- Simulated Notification Toast (Hidden by default) -->
+<div class="hidden bg-obsidian-charcoal text-crisp-paper rounded-[18px] px-4 py-3 flex items-center gap-3 transition-all duration-200" id="sim-toast">
+<span class="material-symbols-outlined text-inverse-primary text-[20px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<div class="flex-1 min-w-0">
+<p class="font-body-md text-body-md font-semibold">已模擬八達通自動記帳</p>
+<p class="font-caption text-caption text-secondary-fixed-dim">麥當勞 · <span class="font-tabular-num">HK$38.00</span></p>
+</div>
+</div>
+<!-- 2. Auto-Logging Section ("自動記帳") -->
+<section aria-labelledby="section-auto-log"><h2 class="font-caption text-caption font-semibold text-slate-graphite px-1 mb-2" id="section-auto-log">自動記帳</h2><button class="w-full mb-3 p-4 rounded-[18px] bg-gradient-to-br from-[#0F172A] to-[#1D4ED8] text-left flex items-center gap-3.5 shadow-sm active:scale-[0.99] transition-all duration-150" type="button"><div class="w-11 h-11 rounded-xl bg-white/15 text-white flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">contactless</span></div><div class="flex-1 min-w-0"><div class="flex items-center gap-2 mb-0.5"><span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#10B981] text-white shadow-[0_0_10px_rgba(16,185,129,0.5)]">已推薦</span></div><p class="font-body-md text-body-md font-bold text-white leading-snug">自動記帳設定（推薦：通知自動化）</p><p class="font-caption text-caption text-[#BAE6FD] mt-0.5 leading-snug">支援八達通真銀碼、PayMe、AlipayHK、Visa / AE</p></div><span class="material-symbols-outlined text-white/70 text-[20px] shrink-0" data-icon="chevron_right">chevron_right</span></button><div class="bg-[#FFFFFF] rounded-[18px] overflow-hidden border border-[#CBD5E1]"><button class="w-full min-h-[48px] px-4 py-3 flex items-center gap-3 text-left hover:bg-canvas-alabaster/60 active:scale-[0.99] transition-all duration-150" id="btn-sim-notify" type="button"><div class="w-[30px] h-[30px] rounded-lg bg-[#7C3AED] text-white flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">notifications_active</span></div><span class="flex-1 font-body-md text-body-md font-bold text-[#0F172A]">測試模擬通知記帳（八達通 / PayMe / AlipayHK）</span></button><div class="h-px bg-[#CBD5E1]/60 ml-[58px]"></div><div class="w-full px-4 py-3.5 flex items-center justify-between gap-3"><div class="flex items-center gap-3 flex-1 min-w-0"><div class="w-[30px] h-[30px] rounded-lg bg-[#F97316] text-white flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">payments</span></div><div class="flex-1 min-w-0"><p class="font-body-md text-body-md font-bold text-[#0F172A]">記錄 <span class="font-tabular-num">$0</span> / 待補金額拍卡</p><p class="font-caption text-caption text-slate-graphite mt-0.5">八達通未回傳金額時記為「待補金額」</p></div></div><button aria-checked="true" aria-label="記錄 $0 / 待補金額拍卡" class="ios-switch relative inline-flex h-[30px] w-[50px] shrink-0 cursor-pointer rounded-full bg-[#10B981] p-[2px] ios-switch-track" role="switch" type="button"><span class="ios-switch-thumb pointer-events-none inline-block h-[26px] w-[26px] translate-x-[20px] rounded-full bg-crisp-paper"></span></button></div><div class="h-px bg-[#CBD5E1]/60 ml-[58px]"></div><button class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-canvas-alabaster/60 active:scale-[0.99] transition-all duration-150" type="button"><div class="flex items-center gap-3 flex-1 min-w-0"><div class="w-[30px] h-[30px] rounded-lg bg-[#4F46E5] text-white flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">bolt</span></div><span class="font-body-md text-body-md font-bold text-[#0F172A]">捷徑觸發紀錄（診斷用）</span></div><span class="material-symbols-outlined text-slate-graphite/70 text-[20px]" data-icon="chevron_right">chevron_right</span></button></div></section>
+<!-- 3. Preferences Section ("記帳設定") -->
+<section aria-labelledby="section-preferences"><h2 class="font-caption text-caption font-semibold text-slate-graphite px-1 mb-2" id="section-preferences">記帳設定</h2><div class="bg-[#FFFFFF] rounded-[18px] overflow-hidden border border-[#CBD5E1]"><button class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-canvas-alabaster/60 active:scale-[0.99] transition-all duration-150" type="button"><div class="flex items-center gap-3 flex-1 min-w-0"><div class="w-[30px] h-[30px] rounded-lg bg-[#E11D48] text-white flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">category</span></div><span class="font-body-md text-body-md font-bold text-[#0F172A]">商戶自動分類規則</span></div><div class="flex items-center gap-1.5"><span class="font-tabular-num text-tabular-num text-slate-graphite">68 條</span><span class="material-symbols-outlined text-slate-graphite/70 text-[20px]" data-icon="chevron_right">chevron_right</span></div></button><div class="h-px bg-[#CBD5E1]/60 ml-[58px]"></div><button class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-canvas-alabaster/60 active:scale-[0.99] transition-all duration-150" type="button"><div class="flex items-center gap-3 flex-1 min-w-0"><div class="w-[30px] h-[30px] rounded-lg bg-[#10B981] text-white flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">savings</span></div><span class="font-body-md text-body-md font-bold text-[#0F172A]">每月預算</span></div><span class="font-tabular-num text-tabular-num font-bold text-[#0F172A]">HK$8,000</span></button><div class="h-px bg-[#CBD5E1]/60 ml-[58px]"></div><div class="w-full px-4 py-3.5 flex items-center justify-between gap-3"><div class="flex items-center gap-3 flex-1 min-w-0"><div class="w-[30px] h-[30px] rounded-lg bg-[#0D9488] text-white flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">sync_alt</span></div><div class="flex-1 min-w-0"><p class="font-body-md text-body-md font-bold text-[#0F172A]">「八達通增值」不計入總支出</p><p class="font-caption text-caption text-slate-graphite mt-0.5">避免信用卡增值同八達通消費重複計算</p></div></div><button aria-checked="true" aria-label="「八達通增值」不計入總支出" class="ios-switch relative inline-flex h-[30px] w-[50px] shrink-0 cursor-pointer rounded-full bg-[#10B981] p-[2px] ios-switch-track" role="switch" type="button"><span class="ios-switch-thumb pointer-events-none inline-block h-[26px] w-[26px] translate-x-[20px] rounded-full bg-crisp-paper"></span></button></div><div class="h-px bg-[#CBD5E1]/60 ml-[58px]"></div><div class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-3"><div class="flex items-center gap-3 flex-1 min-w-0"><div class="w-[30px] h-[30px] rounded-lg bg-[#D97706] text-white flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">notifications</span></div><span class="font-body-md text-body-md font-bold text-[#0F172A]">自動記帳通知</span></div><button aria-checked="true" aria-label="自動記帳通知" class="ios-switch relative inline-flex h-[30px] w-[50px] shrink-0 cursor-pointer rounded-full bg-[#10B981] p-[2px] ios-switch-track" role="switch" type="button"><span class="ios-switch-thumb pointer-events-none inline-block h-[26px] w-[26px] translate-x-[20px] rounded-full bg-crisp-paper"></span></button></div></div></section>
+<!-- 4. Language & Export Section ("語言與資料") -->
+<section aria-labelledby="section-lang-export"><h2 class="font-caption text-caption font-semibold text-slate-graphite px-1 mb-2" id="section-lang-export">語言與資料</h2><div class="bg-[#FFFFFF] rounded-[18px] overflow-hidden border border-[#CBD5E1]"><button class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-canvas-alabaster/60 active:scale-[0.99] transition-all duration-150" type="button"><div class="flex items-center gap-3 flex-1 min-w-0"><div class="w-[30px] h-[30px] rounded-lg bg-[#2563EB] text-white flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">language</span></div><span class="font-body-md text-body-md font-bold text-[#0F172A]">介面語言</span></div><div class="flex items-center gap-1"><span class="font-body-md text-body-md text-slate-graphite">繁體中文（香港）</span><span class="material-symbols-outlined text-slate-graphite/70 text-[20px]" data-icon="unfold_more">unfold_more</span></div></button><div class="h-px bg-[#CBD5E1]/60 ml-[58px]"></div><button class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-canvas-alabaster/60 active:scale-[0.99] transition-all duration-150" type="button"><div class="flex items-center gap-3 flex-1 min-w-0"><div class="w-[30px] h-[30px] rounded-lg bg-[#0284C7] text-white flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">ios_share</span></div><span class="font-body-md text-body-md font-bold text-[#0F172A]">匯出 CSV 帳單（<span class="font-tabular-num">24</span> 筆）</span></div><span class="material-symbols-outlined text-[#0284C7] text-[20px]" data-icon="chevron_right">chevron_right</span></button></div></section>
+<!-- 5. Footer caption -->
+<footer class="pt-2 pb-4 text-center">
+<p class="font-caption text-caption text-slate-graphite">TapBook <span class="font-tabular-num">1.0.0</span></p>
+</footer>
+</main>
+<!-- 6. BottomNavBar (Shared Component) -->
+<nav aria-label="主導覽" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 bg-crisp-paper/85 backdrop-blur-xl flex justify-around items-center px-2 py-2">
+<!-- 總覽 -->
+<a class="flex flex-col items-center justify-center text-slate-graphite px-3 py-1.5 hover:text-primary active:scale-95 transition-transform duration-150" data-icon="home" href="#overview">
+<span class="material-symbols-outlined text-[22px]">home</span>
+<span class="font-caption text-caption mt-0.5">總覽</span>
+</a>
+<!-- 統計 -->
+<a class="flex flex-col items-center justify-center text-slate-graphite px-3 py-1.5 hover:text-primary active:scale-95 transition-transform duration-150" data-icon="bar_chart" href="#stats">
+<span class="material-symbols-outlined text-[22px]">bar_chart</span>
+<span class="font-caption text-caption mt-0.5">統計</span>
+</a>
+<!-- 帳戶 -->
+<a class="flex flex-col items-center justify-center text-slate-graphite px-3 py-1.5 hover:text-primary active:scale-95 transition-transform duration-150" data-icon="account_balance_wallet" href="#accounts">
+<span class="material-symbols-outlined text-[22px]">account_balance_wallet</span>
+<span class="font-caption text-caption mt-0.5">帳戶</span>
+</a>
+<!-- 設定 (Active) -->
+<a aria-current="page" class="flex flex-col items-center justify-center bg-primary-fixed/60 text-primary rounded-xl px-3 py-1.5 active:scale-95 transition-transform duration-150" data-icon="settings" data-weight="fill" href="#settings">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">settings</span>
+<span class="font-caption text-caption font-semibold mt-0.5">設定</span>
+</a>
+</nav>
+</div>
+<script>
+    // Interactive iOS toggle switches
+    document.querySelectorAll('.ios-switch').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const isChecked = btn.getAttribute('aria-checked') === 'true';
+        const nextState = !isChecked;
+        btn.setAttribute('aria-checked', String(nextState));
+        const thumb = btn.querySelector('.ios-switch-thumb');
+        if (nextState) {
+          btn.classList.remove('bg-secondary-container');
+          btn.classList.add('bg-primary-container');
+          thumb.classList.remove('translate-x-0');
+          thumb.classList.add('translate-x-[20px]');
+        } else {
+          btn.classList.remove('bg-primary-container');
+          btn.classList.add('bg-secondary-container');
+          thumb.classList.remove('translate-x-[20px]');
+          thumb.classList.add('translate-x-0');
+        }
+      });
+    });
+
+    // Simulate notification logging toast
+    const simBtn = document.getElementById('btn-sim-notify');
+    const simToast = document.getElementById('sim-toast');
+    let toastTimer = null;
+
+    if (simBtn && simToast) {
+      simBtn.addEventListener('click', () => {
+        simToast.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          simToast.classList.add('hidden');
+        }, 3000);
+      });
+    }
+  </script>
+</body></html>

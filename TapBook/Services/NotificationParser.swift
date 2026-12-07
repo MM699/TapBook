@@ -12,8 +12,8 @@ enum NotificationParser {
     private static let ignoredKeywords: [String] = [
         "驗證碼", "一次性密碼", "登入密碼", "保安編碼", "otp", "verification code",
         "security code", "one-time password", "passcode",
-        "你已收到", "您已收到", "已收到", "已存入", "已轉入", "已退款", "退款",
-        "you received", "paid you", "sent you", "refunded", "refund"
+        "你已收到", "您已收到", "收到來自", "已收到款項", "已存入", "已轉入", "已退款", "退款",
+        "you received", "you've received", "paid you", "sent you", "refunded", "refund"
     ]
 
     private static let topUpKeywords: [String] = [
@@ -113,7 +113,10 @@ enum NotificationParser {
         if lower.contains("octopus") || lower.contains("八達通") {
             return "八達通"
         }
-        if lower.contains("payme") {
+        if lower.contains("payme") ||
+            lower.contains("查看獎賞專區") ||
+            lower.contains("儲火獎勵") ||
+            (lower.contains("您已付款港幣") && lower.contains("給商店")) {
             return "PayMe"
         }
         if lower.contains("alipay") || lower.contains("支付寶") {
@@ -153,20 +156,29 @@ enum NotificationParser {
         let sanitizedPrimary = stripBalanceClauses(from: primaryText)
 
         // Priority 1: Explicit spend/top-up keyword followed by currency + number
-        let explicitPattern = #"(?:消費|扣款|付款|支付|簽帳|簽賬|交易金額|增值|自動增值|paid|spent|payment|purchase|charged|approved|deducted|top[- ]?up|add value)\s*[:：]?\s*(HK\$|HKD|US\$|USD|JP¥|JPY|CN¥|CNY|RMB|GBP|£|EUR|€|TWD|NT\$|MOP|港幣|\$)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)"#
+        let explicitPattern = #"(?:消費|扣款|付款|支付|轉帳|轉賬|過數|簽帳|簽賬|交易金額|增值|自動增值|paid|spent|sent|transferred|transfer|payment|purchase|charged|approved|deducted|top[- ]?up|add value)\s*[:：]?\s*(?:of\s+)?(HK\$|HKD|US\$|USD|JP¥|JPY|CN¥|CNY|RMB|GBP|£|EUR|€|TWD|NT\$|MOP|港幣|港元|\$)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)"#
         if let match = firstAmountMatch(pattern: explicitPattern, in: sanitizedPrimary, currencyGroup: 1, numberGroup: 2) {
             return match
         }
 
         // Priority 2: Currency-prefixed amount in sanitized primary text (e.g. "HK$8.00", "USD 12.50", "$45")
-        let currencyPattern = #"(HK\$|HKD|US\$|USD|JP¥|JPY|CN¥|CNY|RMB|GBP|£|EUR|€|TWD|NT\$|MOP|港幣|\$)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)"#
+        let currencyPattern = #"(HK\$|HKD|US\$|USD|JP¥|JPY|CN¥|CNY|RMB|GBP|£|EUR|€|TWD|NT\$|MOP|港幣|港元|\$)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)"#
         if let match = firstAmountMatch(pattern: currencyPattern, in: sanitizedPrimary, currencyGroup: 1, numberGroup: 2) {
+            return match
+        }
+
+        // Priority 2b: Currency-suffixed amount (e.g. "50.00 港元", "50.00 HKD")
+        let suffixCurrencyPattern = #"([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(HKD|USD|JPY|CNY|RMB|GBP|EUR|TWD|MOP|港元|港幣)"#
+        if let match = firstAmountMatch(pattern: suffixCurrencyPattern, in: sanitizedPrimary, currencyGroup: 2, numberGroup: 1) {
             return match
         }
 
         // Priority 3: Fallback across sanitized combined text
         let sanitizedFallback = stripBalanceClauses(from: fallbackText)
         if let match = firstAmountMatch(pattern: currencyPattern, in: sanitizedFallback, currencyGroup: 1, numberGroup: 2) {
+            return match
+        }
+        if let match = firstAmountMatch(pattern: suffixCurrencyPattern, in: sanitizedFallback, currencyGroup: 2, numberGroup: 1) {
             return match
         }
 
@@ -228,7 +240,7 @@ enum NotificationParser {
     private static func normalizeCurrency(_ raw: String) -> String {
         let upper = raw.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         switch upper {
-        case "", "$", "HK$", "HKD", "港幣": return "HKD"
+        case "", "$", "HK$", "HKD", "港幣", "港元": return "HKD"
         case "US$", "USD": return "USD"
         case "JP¥", "JPY": return "JPY"
         case "CN¥", "CNY", "RMB": return "CNY"
@@ -246,9 +258,13 @@ enum NotificationParser {
         let searchable = [subtitle, body].filter { !$0.isEmpty }.joined(separator: "\n")
         // Check body/subtitle patterns first (PayMe, AlipayHK, HK banks)
         let patterns = [
-            #"(?:支付|付款|轉帳|過數).*?(?:給|予|向|to)\s+([^\n。.,，!！]{1,36})"#,
-            #"(?:向|於)\s*([^\n。.,，!！]{1,36}?)\s*(?:付款|支付|消費|簽帳|簽賬)"#,
-            #"(?:paid|payment|spent|charged|approved).*?\b(?:to|at)\s+([^\n.,!]{1,36})"#
+            #"(?:支付|付款|轉帳|轉賬|過數).*?(?:給|予)\s*(?:商店|商戶)?\s*([^\n。.,，!！]{1,36})"#,
+            #"(?:向|於)\s*(?:商店|商戶)?\s*([^\n。.,，!！]{1,36}?)\s*(?:付款|支付|轉帳|轉賬|過數|消費|簽帳|簽賬)"#,
+            #"(?:paid|payment|spent|sent|transferred|charged|approved).*?\b(?:to|at)\s+(?:merchant\s+)?([^\n.,!]{1,36})"#
+        ]
+        let uiStopLines: Set<String> = [
+            "查看獎賞專區", "完成", "確定", "返回", "關閉", "分享", "收據",
+            "done", "ok", "close", "share", "receipt", "back"
         ]
         for pattern in patterns {
             if let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) {
@@ -256,8 +272,25 @@ enum NotificationParser {
                 if let match = regex.firstMatch(in: searchable, options: [], range: nsRange),
                    match.range(at: 1).location != NSNotFound,
                    let range = Range(match.range(at: 1), in: searchable) {
-                    let candidate = String(searchable[range])
+                    var candidate = String(searchable[range])
                         .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters))
+                    // If OCR wrapped a short merchant suffix onto the next line (e.g. "McDonald's\nHK"), merge it
+                    if range.upperBound < searchable.endIndex {
+                        let remainder = searchable[range.upperBound...]
+                        if let newlineIdx = remainder.firstIndex(of: "\n") {
+                            let afterNewline = remainder[remainder.index(after: newlineIdx)...]
+                            let nextLine = String(afterNewline.prefix { $0 != "\n" })
+                                .trimmingCharacters(in: .whitespacesAndNewlines)
+                            if !nextLine.isEmpty &&
+                                nextLine.count <= 12 &&
+                                !uiStopLines.contains(nextLine.lowercased()) &&
+                                !nextLine.contains("$") &&
+                                !nextLine.contains("港幣") &&
+                                !nextLine.contains("餘額") {
+                                candidate = "\(candidate) \(nextLine)"
+                            }
+                        }
+                    }
                     if !candidate.isEmpty && !genericAppTitles.contains(candidate.lowercased()) {
                         return candidate
                     }

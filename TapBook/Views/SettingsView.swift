@@ -21,71 +21,104 @@ struct SettingsView: View {
 
         NavigationStack {
             List {
-                // Apple Wallet Setup
+                // Featured Notification Setup Banner
                 Section {
                     NavigationLink {
                         WalletSetupGuideView()
                     } label: {
-                        HStack(spacing: 12) {
+                        HStack(spacing: 14) {
                             Image(systemName: "wave.3.right.circle.fill")
-                                .font(.title2)
-                                .foregroundStyle(.blue)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(lang.t("自動記帳設定（推薦：通知自動化）", "Auto-Log Setup (Recommended: Notifications)"))
-                                    .font(.body.weight(.semibold))
+                                .font(.title2.weight(.semibold))
+                                .foregroundStyle(.white)
+                                .frame(width: 44, height: 44)
+                                .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(lang.t("已推薦", "Recommended"))
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 2)
+                                    .background(TapBookTheme.emerald, in: Capsule())
+
+                                Text(lang.t("自動記帳設定（通知自動化）", "Auto-Log Setup (Notifications)"))
+                                    .font(.subheadline.weight(.bold))
+                                    .foregroundStyle(.white)
+
                                 Text(lang.t("支援八達通真銀碼、PayMe、AlipayHK、Visa / AE", "Octopus exact amount, PayMe, AlipayHK, Visa / AE"))
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.white.opacity(0.84))
                             }
                         }
-                        .padding(.vertical, 4)
+                        .padding(.vertical, 6)
+                    }
+                    .listRowBackground(
+                        LinearGradient(
+                            colors: [TapBookTheme.midnightNavy, TapBookTheme.cobalt],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .tint(.white)
+                } header: {
+                    Text(lang.t("自動記帳", "Auto-Logging"))
+                }
+
+                // Auto-Logging Tools
+                Section {
+                    Button {
+                        simulatePaymentNotification()
+                    } label: {
+                        HStack(spacing: 12) {
+                            SolidIconBadge(systemName: "bell.and.waves.left.and.right.fill", color: Color(hex: "#7C3AED"), size: 30, cornerRadius: 8, font: .caption.weight(.bold))
+                            Text(lang.t("測試模擬通知記帳（八達通 / PayMe / AlipayHK）", "Simulate Payment Notification"))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(TapBookTheme.primaryInk)
+                        }
                     }
 
                     Button {
                         simulateApplePayTap()
                     } label: {
-                        Label(
-                            lang.t("測試模擬 Apple Pay 拍卡記帳", "Simulate Apple Pay Tap"),
-                            systemImage: "sparkles"
-                        )
-                    }
-
-                    Button {
-                        simulatePaymentNotification()
-                    } label: {
-                        Label(
-                            lang.t("測試模擬通知記帳（八達通 / PayMe / AlipayHK）", "Simulate Payment Notification (Octopus/PayMe/Alipay)"),
-                            systemImage: "bell.and.waves.left.and.right.fill"
-                        )
+                        HStack(spacing: 12) {
+                            SolidIconBadge(systemName: "sparkles", color: Color(hex: "#2563EB"), size: 30, cornerRadius: 8, font: .caption.weight(.bold))
+                            Text(lang.t("測試模擬 Apple Pay 拍卡記帳", "Simulate Apple Pay Tap"))
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(TapBookTheme.primaryInk)
+                        }
                     }
 
                     Toggle(isOn: $logPendingZero) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(lang.t("記錄 $0 / 待補金額拍卡", "Log $0 / Pending Amount Taps"))
-                            Text(lang.t("八達通未回傳金額時記為「待補金額」", "Saves a tappable reminder when Octopus omits amount"))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                        HStack(spacing: 12) {
+                            SolidIconBadge(systemName: "creditcard.and.123", color: Color(hex: "#F97316"), size: 30, cornerRadius: 8, font: .caption.weight(.bold))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(lang.t("記錄 $0 / 待補金額拍卡", "Log $0 / Pending Amount Taps"))
+                                    .foregroundStyle(TapBookTheme.primaryInk)
+                                Text(lang.t("八達通未回傳金額時記為「待補金額」", "Saves a tappable reminder when Octopus omits amount"))
+                                    .font(.caption)
+                                    .foregroundStyle(TapBookTheme.secondaryInk)
+                            }
                         }
                     }
+                    .tint(TapBookTheme.emerald)
 
                     NavigationLink {
                         ShortcutsDebugLogView()
                     } label: {
-                        Label(
-                            lang.t("捷徑觸發紀錄（診斷用）", "Shortcuts Trigger Log (Debug)"),
-                            systemImage: "doc.text.magnifyingglass"
-                        )
+                        HStack(spacing: 12) {
+                            SolidIconBadge(systemName: "bolt.fill", color: Color(hex: "#4F46E5"), size: 30, cornerRadius: 8, font: .caption.weight(.bold))
+                            Text(lang.t("捷徑觸發紀錄（診斷用）", "Shortcuts Trigger Log (Debug)"))
+                                .foregroundStyle(TapBookTheme.primaryInk)
+                        }
                     }
-                } header: {
-                    Text(lang.t("自動記帳", "Auto-Logging"))
                 } footer: {
                     if let simulatedToast {
                         Text(simulatedToast)
-                            .foregroundStyle(.green)
+                            .foregroundStyle(TapBookTheme.emerald)
                     } else {
                         Text(lang.t(
-                            "可按上方「測試模擬」立即體驗自動分類同記帳效果。",
-                            "Tap Simulate above to test auto-categorization and background logging right away."
+                            "可按上方「測試模擬」立即體驗通知解析同自動分類效果。",
+                            "Tap Simulate above to test notification parsing and auto-categorization right away."
                         ))
                     }
                 }
@@ -95,34 +128,50 @@ struct SettingsView: View {
                     NavigationLink {
                         MerchantRulesView()
                     } label: {
-                        Label(lang.t("商戶自動分類規則", "Merchant Auto-Category Rules"), systemImage: "wand.and.stars")
+                        HStack(spacing: 12) {
+                            SolidIconBadge(systemName: "wand.and.stars", color: Color(hex: "#E11D48"), size: 30, cornerRadius: 8, font: .caption.weight(.bold))
+                            Text(lang.t("商戶自動分類規則", "Merchant Auto-Category Rules"))
+                                .foregroundStyle(TapBookTheme.primaryInk)
+                        }
                     }
 
                     Button {
                         budgetInput = String(Int(monthlyBudget))
                         showingBudgetAlert = true
                     } label: {
-                        HStack {
-                            Label(lang.t("每月預算", "Monthly Budget"), systemImage: "chart.bar.fill")
-                                .foregroundStyle(.primary)
+                        HStack(spacing: 12) {
+                            SolidIconBadge(systemName: "chart.bar.fill", color: TapBookTheme.emerald, size: 30, cornerRadius: 8, font: .caption.weight(.bold))
+                            Text(lang.t("每月預算", "Monthly Budget"))
+                                .foregroundStyle(TapBookTheme.primaryInk)
                             Spacer()
                             Text(lang.formatCurrency(monthlyBudget))
-                                .foregroundStyle(.secondary)
+                                .font(.subheadline.weight(.bold).monospacedDigit())
+                                .foregroundStyle(TapBookTheme.primaryInk)
                         }
                     }
 
                     Toggle(isOn: $excludeTopUpFromTotal) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(lang.t("「八達通增值」不計入總支出", "Exclude Octopus Top-Up from Total"))
-                            Text(lang.t("避免信用卡增值同八達通實際消費重複計算", "Prevents double-counting card top-ups and Octopus spending"))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                        HStack(spacing: 12) {
+                            SolidIconBadge(systemName: "arrow.left.arrow.right", color: Color(hex: "#0D9488"), size: 30, cornerRadius: 8, font: .caption.weight(.bold))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(lang.t("「八達通增值」不計入總支出", "Exclude Octopus Top-Up from Total"))
+                                    .foregroundStyle(TapBookTheme.primaryInk)
+                                Text(lang.t("避免信用卡增值同八達通實際消費重複計算", "Prevents double-counting card top-ups and Octopus spending"))
+                                    .font(.caption)
+                                    .foregroundStyle(TapBookTheme.secondaryInk)
+                            }
                         }
                     }
+                    .tint(TapBookTheme.emerald)
 
                     Toggle(isOn: $notificationsEnabled) {
-                        Label(lang.t("自動記帳通知", "Auto-Log Notifications"), systemImage: "bell.badge.fill")
+                        HStack(spacing: 12) {
+                            SolidIconBadge(systemName: "bell.badge.fill", color: Color(hex: "#D97706"), size: 30, cornerRadius: 8, font: .caption.weight(.bold))
+                            Text(lang.t("自動記帳通知", "Auto-Log Notifications"))
+                                .foregroundStyle(TapBookTheme.primaryInk)
+                        }
                     }
+                    .tint(TapBookTheme.emerald)
                     .onChange(of: notificationsEnabled) { _, enabled in
                         if enabled {
                             Task {
@@ -132,38 +181,43 @@ struct SettingsView: View {
                     }
                 }
 
-                // Language
-                Section(lang.t("語言 / Language", "Language / 語言")) {
-                    Picker(lang.t("介面語言", "App Language"), selection: $bindableLang.selectedLanguage) {
-                        ForEach(AppLanguage.allCases) { option in
-                            Text(option.label).tag(option)
+                // Language & Export
+                Section(lang.t("語言與資料 / Language & Export", "Language & Export")) {
+                    HStack(spacing: 12) {
+                        SolidIconBadge(systemName: "globe", color: Color(hex: "#2563EB"), size: 30, cornerRadius: 8, font: .caption.weight(.bold))
+                        Picker(lang.t("介面語言", "App Language"), selection: $bindableLang.selectedLanguage) {
+                            ForEach(AppLanguage.allCases) { option in
+                                Text(option.label).tag(option)
+                            }
                         }
                     }
-                }
 
-                // Export
-                Section(lang.t("資料匯出", "Data Export")) {
                     let csv = PersistenceController.generateCSV(from: allTransactions, isChinese: lang.isChinese)
                     ShareLink(
                         item: csv,
                         preview: SharePreview("TapBook_Export.csv")
                     ) {
-                        Label(
-                            lang.t("匯出 CSV 帳單（\(allTransactions.count) 筆）", "Export CSV (\(allTransactions.count) records)"),
-                            systemImage: "square.and.arrow.up"
-                        )
+                        HStack(spacing: 12) {
+                            SolidIconBadge(systemName: "square.and.arrow.up", color: Color(hex: "#0284C7"), size: 30, cornerRadius: 8, font: .caption.weight(.bold))
+                            Text(lang.t("匯出 CSV 帳單（\(allTransactions.count) 筆）", "Export CSV (\(allTransactions.count) records)"))
+                                .foregroundStyle(TapBookTheme.primaryInk)
+                        }
                     }
                 }
 
                 Section {
                     HStack {
                         Text(lang.t("版本", "Version"))
+                            .foregroundStyle(TapBookTheme.secondaryInk)
                         Spacer()
-                        Text("1.0.0")
-                            .foregroundStyle(.secondary)
+                        Text("TapBook 1.0.0")
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(TapBookTheme.secondaryInk)
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(TapBookTheme.canvasBackground)
             .navigationTitle(lang.t("設定", "Settings"))
             .alert(lang.t("設定每月預算 (HK$)", "Set Monthly Budget (HK$)"), isPresented: $showingBudgetAlert) {
                 TextField("8000", text: $budgetInput)

@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-HK"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>TapBook — 帳戶與卡片</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error": "#ffffff",
+            "on-secondary-fixed-variant": "#43474b",
+            "on-background": "#1a1b23",
+            "primary-fixed-dim": "#b7c4ff",
+            "on-primary-container": "#cad3ff",
+            "on-error-container": "#93000a",
+            "surface-tint": "#2151da",
+            "slate-graphite": "#646B78",
+            "inverse-on-surface": "#f0f0fb",
+            "surface-container": "#ededf9",
+            "error-container": "#ffdad6",
+            "primary": "#0037b0",
+            "on-secondary": "#ffffff",
+            "on-secondary-container": "#5f6367",
+            "secondary-fixed-dim": "#c3c7cc",
+            "inverse-surface": "#2e3039",
+            "on-primary-fixed-variant": "#0039b5",
+            "on-tertiary-container": "#ffc9b7",
+            "outline": "#747686",
+            "outline-variant": "#c4c5d7",
+            "canvas-alabaster": "#F6F7F9",
+            "error": "#ba1a1a",
+            "on-surface-variant": "#434655",
+            "obsidian-charcoal": "#14161A",
+            "on-primary": "#ffffff",
+            "crisp-paper": "#FFFFFF",
+            "background": "#faf8ff",
+            "on-tertiary-fixed-variant": "#832700",
+            "hairline-fog": "rgba(20, 22, 26, 0.08)",
+            "surface": "#faf8ff",
+            "surface-container-highest": "#e2e1ed",
+            "secondary-container": "#dde0e5",
+            "surface-container-lowest": "#ffffff",
+            "jade-healthy": "#0F766E",
+            "tertiary": "#7f2500",
+            "surface-container-low": "#f3f2fe",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed": "#001551",
+            "secondary-fixed": "#e0e3e8",
+            "amber-pending": "#D97706",
+            "tertiary-container": "#a73400",
+            "surface-dim": "#d9d9e5",
+            "tertiary-fixed-dim": "#ffb59c",
+            "on-tertiary-fixed": "#390c00",
+            "inverse-primary": "#b7c4ff",
+            "surface-bright": "#faf8ff",
+            "primary-fixed": "#dce1ff",
+            "surface-container-high": "#e8e7f3",
+            "tertiary-fixed": "#ffdbcf",
+            "surface-variant": "#e2e1ed",
+            "on-secondary-fixed": "#181c20",
+            "secondary": "#5b5f63",
+            "primary-container": "#1d4ed8",
+            "on-surface": "#1a1b23"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "12px",
+            "margin": "16px",
+            "space-xl": "24px",
+            "space-lg": "16px",
+            "space-xs": "4px",
+            "space-sm": "8px",
+            "gutter": "16px"
+          },
+          "fontFamily": {
+            "tabular-num": [
+              "JetBrains Mono"
+            ],
+            "body-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-md": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Plus Jakarta Sans"
+            ],
+            "caption": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {
+            "tabular-num": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "500"
+              }
+            ],
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-md": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "body-md": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "caption": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-sm": [
+              "16px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-canvas-alabaster text-obsidian-charcoal min-h-screen flex justify-center" style="background-color: #E9EEF5;">
+<!-- Mobile App Shell (390px base) -->
+<div class="w-full max-w-md min-h-screen bg-canvas-alabaster flex flex-col relative pb-24" style="background-color: #E9EEF5;">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 bg-canvas-alabaster/90 backdrop-blur-md flex justify-between items-center w-full px-4 h-14" style="background-color: rgba(233, 238, 245, 0.9);">
+<h1 class="font-headline-md text-headline-md font-bold text-obsidian-charcoal tracking-tight">帳戶與卡片</h1>
+<button aria-label="新增付款帳戶" class="w-11 h-11 rounded-full flex items-center justify-center text-primary-container hover:bg-surface-container-low active:scale-95 transition-transform duration-150" onclick="showToast('新增付款卡片與帳戶')" type="button">
+<span class="material-symbols-outlined" data-icon="add">add</span>
+</button>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-4 pt-2 space-y-6">
+<!-- Section 1: Payment Cards -->
+<section aria-labelledby="cards-section-title">
+<div class="flex items-center justify-between mb-3">
+<h2 class="font-caption text-caption font-semibold text-slate-graphite" id="cards-section-title">
+            付款卡片與帳戶（對應 Apple Wallet）
+          </h2>
+</div>
+<div class="space-y-3">
+<!-- Card 1: HSBC Visa -->
+<article class="rounded-xl border border-white/20 p-4 flex flex-col justify-between gap-4 cursor-pointer active:scale-95 transition-transform duration-150 shadow-md relative overflow-hidden" onclick="showToast('已選擇 HSBC Visa')" style="background: linear-gradient(135deg, #991B1B 0%, #DC2626 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 6px 16px -4px rgba(153,27,27,0.35);">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-white/20 text-white border border-white/25 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined" data-icon="credit_card">credit_card</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-white font-semibold">HSBC Visa</span>
+</div>
+<span class="font-caption text-caption font-medium text-white bg-white/20 border border-white/25 px-2.5 py-1 rounded-full">
+                信用卡
+              </span>
+</div>
+<div class="flex items-end justify-between gap-2">
+<div>
+<p class="font-caption text-caption text-white/80 mb-0.5">今月支出</p>
+<p class="font-tabular-num text-headline-md font-semibold text-white tabular-nums">HK$1,240.00</p>
+</div>
+<p class="font-caption text-caption text-white/80 text-right">關鍵字：hsbc, 滙豐</p>
+</div>
+</article>
+<!-- Card 2: AE -->
+<article class="rounded-xl border border-white/20 p-4 flex flex-col justify-between gap-4 cursor-pointer active:scale-95 transition-transform duration-150 shadow-md relative overflow-hidden" onclick="showToast('已選擇 AE')" style="background: linear-gradient(135deg, #075985 0%, #0284C7 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 6px 16px -4px rgba(7,89,133,0.35);">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-white/20 text-white border border-white/25 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined" data-icon="credit_card">credit_card</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-white font-semibold">AE</span>
+</div>
+<span class="font-caption text-caption font-medium text-white bg-white/20 border border-white/25 px-2.5 py-1 rounded-full">
+                信用卡
+              </span>
+</div>
+<div class="flex items-end justify-between gap-2">
+<div>
+<p class="font-caption text-caption text-white/80 mb-0.5">今月支出</p>
+<p class="font-tabular-num text-headline-md font-semibold text-white tabular-nums">HK$860.50</p>
+</div>
+<p class="font-caption text-caption text-white/80 text-right">關鍵字：amex, american express</p>
+</div>
+</article>
+<!-- Card 3: 八達通 -->
+<article class="rounded-xl border border-white/20 p-4 flex flex-col justify-between gap-4 cursor-pointer active:scale-95 transition-transform duration-150 shadow-md relative overflow-hidden" onclick="showToast('已選擇 八達通')" style="background: linear-gradient(135deg, #C2410C 0%, #F97316 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 6px 16px -4px rgba(194,65,12,0.35);">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-white/20 text-white border border-white/25 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined" data-icon="contactless">contactless</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-white font-semibold">八達通</span>
+</div>
+<span class="font-caption text-caption font-medium text-white bg-white/20 border border-white/25 px-2.5 py-1 rounded-full">
+                八達通
+              </span>
+</div>
+<div class="flex items-end justify-between gap-2">
+<div>
+<p class="font-caption text-caption text-white/80 mb-0.5">今月支出</p>
+<p class="font-tabular-num text-headline-md font-semibold text-white tabular-nums">HK$682.00</p>
+</div>
+<p class="font-caption text-caption text-white/80 text-right">關鍵字：octopus, 八達通</p>
+</div>
+</article>
+<!-- Card 4: PayMe -->
+<article class="rounded-xl border border-white/20 p-4 flex flex-col justify-between gap-4 cursor-pointer active:scale-95 transition-transform duration-150 shadow-md relative overflow-hidden" onclick="showToast('已選擇 PayMe')" style="background: linear-gradient(135deg, #9F1239 0%, #E11D48 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 6px 16px -4px rgba(159,18,57,0.35);">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-white/20 text-white border border-white/25 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined" data-icon="qr_code_2">qr_code_2</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-white font-semibold">PayMe</span>
+</div>
+<span class="font-caption text-caption font-medium text-white bg-white/20 border border-white/25 px-2.5 py-1 rounded-full">
+                轉數快 / PayMe
+              </span>
+</div>
+<div class="flex items-end justify-between gap-2">
+<div>
+<p class="font-caption text-caption text-white/80 mb-0.5">今月支出</p>
+<p class="font-tabular-num text-headline-md font-semibold text-white tabular-nums">HK$420.00</p>
+</div>
+<p class="font-caption text-caption text-white/80 text-right">關鍵字：payme</p>
+</div>
+</article>
+<!-- Card 5: AlipayHK -->
+<article class="rounded-xl border border-white/20 p-4 flex flex-col justify-between gap-4 cursor-pointer active:scale-95 transition-transform duration-150 shadow-md relative overflow-hidden" onclick="showToast('已選擇 AlipayHK')" style="background: linear-gradient(135deg, #1D4ED8 0%, #0EA5E9 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 6px 16px -4px rgba(29,78,216,0.35);">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-white/20 text-white border border-white/25 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined" data-icon="account_balance_wallet">account_balance_wallet</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-white font-semibold">AlipayHK</span>
+</div>
+<span class="font-caption text-caption font-medium text-white bg-white/20 border border-white/25 px-2.5 py-1 rounded-full">
+                電子錢包
+              </span>
+</div>
+<div class="flex items-end justify-between gap-2">
+<div>
+<p class="font-caption text-caption text-white/80 mb-0.5">今月支出</p>
+<p class="font-tabular-num text-headline-md font-semibold text-white tabular-nums">HK$280.00</p>
+</div>
+<p class="font-caption text-caption text-white/80 text-right">關鍵字：alipay, 支付寶</p>
+</div>
+</article>
+</div>
+</section>
+<!-- Section 2: Quick Templates Manager -->
+<section aria-labelledby="templates-section-title">
+<div class="flex items-center justify-between mb-3">
+<h2 class="font-caption text-caption font-semibold text-slate-graphite" id="templates-section-title">
+            八達通／常用一鍵快記模板
+          </h2>
+</div>
+<div class="bg-crisp-paper rounded-xl border border-hairline-fog overflow-hidden" style="border-color: #CBD5E1;">
+<!-- Row 1: 八達通搭港鐵 -->
+<button class="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-canvas-alabaster/60 active:scale-95 transition-transform duration-150 text-left min-h-[56px]" onclick="showToast('編輯模板：八達通搭港鐵')" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-xl bg-primary-fixed/50 text-primary-container flex items-center justify-center shrink-0" style="background-color: #2563EB; color: #FFFFFF;">
+<span class="material-symbols-outlined" data-icon="directions_subway">directions_subway</span>
+</div>
+<div class="min-w-0">
+<p class="font-body-md text-body-md font-semibold text-obsidian-charcoal truncate">八達通搭港鐵</p>
+<p class="font-caption text-caption text-slate-graphite truncate">MTR 港鐵 · 八達通</p>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="font-tabular-num text-tabular-num font-semibold text-obsidian-charcoal tabular-nums" style="color: #0F172A;">HK$12.50</span>
+<span class="material-symbols-outlined text-slate-graphite" data-icon="chevron_right">chevron_right</span>
+</div>
+</button>
+<!-- Inset Hairline Divider -->
+<div class="h-px bg-hairline-fog ml-16 mr-4"></div>
+<!-- Row 2: 八達通搭巴士 -->
+<button class="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-canvas-alabaster/60 active:scale-95 transition-transform duration-150 text-left min-h-[56px]" onclick="showToast('編輯模板：八達通搭巴士')" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-xl bg-tertiary-fixed/60 text-tertiary flex items-center justify-center shrink-0" style="background-color: #059669; color: #FFFFFF;">
+<span class="material-symbols-outlined" data-icon="directions_bus">directions_bus</span>
+</div>
+<div class="min-w-0">
+<p class="font-body-md text-body-md font-semibold text-obsidian-charcoal truncate">八達通搭巴士</p>
+<p class="font-caption text-caption text-slate-graphite truncate">KMB 九巴 · 八達通</p>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="font-tabular-num text-tabular-num font-semibold text-obsidian-charcoal tabular-nums" style="color: #0F172A;">HK$7.40</span>
+<span class="material-symbols-outlined text-slate-graphite" data-icon="chevron_right">chevron_right</span>
+</div>
+</button>
+<!-- Inset Hairline Divider -->
+<div class="h-px bg-hairline-fog ml-16 mr-4"></div>
+<!-- Row 3: 便利店買嘢 -->
+<button class="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-canvas-alabaster/60 active:scale-95 transition-transform duration-150 text-left min-h-[56px]" onclick="showToast('編輯模板：便利店買嘢')" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-xl bg-secondary-fixed text-on-secondary-fixed-variant flex items-center justify-center shrink-0" style="background-color: #EA580C; color: #FFFFFF;">
+<span class="material-symbols-outlined" data-icon="storefront">storefront</span>
+</div>
+<div class="min-w-0">
+<p class="font-body-md text-body-md font-semibold text-obsidian-charcoal truncate">便利店買嘢</p>
+<p class="font-caption text-caption text-slate-graphite truncate">7-Eleven · 八達通</p>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="font-tabular-num text-tabular-num font-semibold text-obsidian-charcoal tabular-nums" style="color: #0F172A;">HK$22</span>
+<span class="material-symbols-outlined text-slate-graphite" data-icon="chevron_right">chevron_right</span>
+</div>
+</button>
+<!-- Inset Hairline Divider -->
+<div class="h-px bg-hairline-fog mx-4"></div>
+<!-- Action Row: + 新增一鍵快記模板 -->
+<button class="w-full px-4 py-3.5 flex items-center justify-center gap-1.5 text-primary-container font-body-md text-body-md font-semibold hover:bg-surface-container-low active:scale-95 transition-transform duration-150 min-h-[48px]" onclick="showToast('新增一鍵快記模板')" type="button">
+<span>+ 新增一鍵快記模板</span>
+</button>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav aria-label="主導覽列" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-50 bg-crisp-paper/85 backdrop-blur-xl flex justify-around items-center px-2 py-2">
+<!-- Tab 1: 總覽 -->
+<a class="flex flex-col items-center justify-center text-slate-graphite px-3 py-1.5 hover:text-primary active:scale-95 transition-transform duration-150 min-w-[64px]" href="#overview">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="font-caption text-caption mt-0.5">總覽</span>
+</a>
+<!-- Tab 2: 統計 -->
+<a class="flex flex-col items-center justify-center text-slate-graphite px-3 py-1.5 hover:text-primary active:scale-95 transition-transform duration-150 min-w-[64px]" href="#stats">
+<span class="material-symbols-outlined" data-icon="bar_chart">bar_chart</span>
+<span class="font-caption text-caption mt-0.5">統計</span>
+</a>
+<!-- Tab 3: 帳戶 (Active) -->
+<a aria-current="page" class="flex flex-col items-center justify-center bg-primary-fixed/60 text-primary rounded-xl px-3 py-1.5 active:scale-95 transition-transform duration-150 min-w-[64px]" href="#accounts">
+<span class="material-symbols-outlined" data-icon="account_balance_wallet" data-weight="fill" style="font-variation-settings: 'FILL' 1;">account_balance_wallet</span>
+<span class="font-caption text-caption font-semibold mt-0.5">帳戶</span>
+</a>
+<!-- Tab 4: 設定 -->
+<a class="flex flex-col items-center justify-center text-slate-graphite px-3 py-1.5 hover:text-primary active:scale-95 transition-transform duration-150 min-w-[64px]" href="#settings">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+<span class="font-caption text-caption mt-0.5">設定</span>
+</a>
+</nav>
+<!-- Subtle Feedback Toast -->
+<div class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-obsidian-charcoal text-crisp-paper font-caption text-caption px-4 py-2 rounded-full opacity-0 pointer-events-none transition-opacity duration-200 z-50 whitespace-nowrap" id="toast"></div>
+</div>
+<script>
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 1800);
+    }
+  </script>
+</body></html>

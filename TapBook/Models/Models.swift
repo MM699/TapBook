@@ -37,17 +37,17 @@ enum SpendingCategory: String, CaseIterable, Codable, Identifiable {
 
     var color: Color {
         switch self {
-        case .dining: return .orange
-        case .transport: return .blue
-        case .shopping: return .pink
-        case .groceries: return .green
-        case .convenience: return .teal
-        case .coffee: return .brown
-        case .entertainment: return .purple
-        case .bills: return .indigo
-        case .health: return .red
-        case .octopusTopUp: return .yellow
-        case .other: return .gray
+        case .dining: return Color(hex: "#F97316")
+        case .transport: return Color(hex: "#2563EB")
+        case .shopping: return Color(hex: "#E11D48")
+        case .groceries: return Color(hex: "#10B981")
+        case .convenience: return Color(hex: "#059669")
+        case .coffee: return Color(hex: "#B45309")
+        case .entertainment: return Color(hex: "#7C3AED")
+        case .bills: return Color(hex: "#4F46E5")
+        case .health: return Color(hex: "#DC2626")
+        case .octopusTopUp: return Color(hex: "#EA580C")
+        case .other: return Color(hex: "#6D28D9")
         }
     }
 
