@@ -52,11 +52,29 @@ enum TapBookTheme {
         if lower.contains("alipay") || lower.contains("支付寶") {
             return Color(hex: "#0EA5E9")
         }
+        if lower.contains("paypal") {
+            return Color(hex: "#1D4ED8")
+        }
         if lower.contains("ae") || lower.contains("amex") || lower.contains("american express") {
             return Color(hex: "#0284C7")
         }
-        if lower.contains("hsbc") || lower.contains("滙豐") || lower.contains("master") {
+        if lower.contains("hsbc") || lower.contains("滙豐") || lower.contains("master") || lower.contains("dbs") {
             return Color(hex: "#DC2626")
+        }
+        if lower.contains("hang seng") || lower.contains("恒生") {
+            return Color(hex: "#059669")
+        }
+        if lower.contains("citi") {
+            return Color(hex: "#1E40AF")
+        }
+        if lower.contains("standard chartered") || lower.contains("scb") || lower.contains("渣打") {
+            return Color(hex: "#0F766E")
+        }
+        if lower.contains("bochk") || lower.contains("中銀") {
+            return Color(hex: "#991B1B")
+        }
+        if lower.contains("mox") {
+            return Color(hex: "#0D9488")
         }
         if lower.contains("現金") || lower.contains("cash") {
             return Color(hex: "#059669")
@@ -75,11 +93,23 @@ enum TapBookTheme {
         if lower.contains("alipay") || lower.contains("支付寶") {
             return [Color(hex: "#1D4ED8"), Color(hex: "#0EA5E9")]
         }
-        if lower.contains("ae") || lower.contains("amex") {
+        if lower.contains("ae") || lower.contains("amex") || lower.contains("american express") {
             return [Color(hex: "#075985"), Color(hex: "#0284C7")]
         }
-        if lower.contains("hsbc") || lower.contains("master") {
+        if lower.contains("hsbc") || lower.contains("滙豐") || lower.contains("master") || lower.contains("dbs") {
             return [Color(hex: "#991B1B"), Color(hex: "#DC2626")]
+        }
+        if lower.contains("hang seng") || lower.contains("恒生") {
+            return [Color(hex: "#065F46"), Color(hex: "#10B981")]
+        }
+        if lower.contains("standard chartered") || lower.contains("scb") || lower.contains("渣打") {
+            return [Color(hex: "#115E59"), Color(hex: "#14B8A6")]
+        }
+        if lower.contains("bochk") || lower.contains("中銀") {
+            return [Color(hex: "#7F1D1D"), Color(hex: "#B91C1C")]
+        }
+        if lower.contains("mox") {
+            return [Color(hex: "#0F766E"), Color(hex: "#06B6D4")]
         }
         let base = Color(hex: account.colorHex)
         return [base, base.opacity(0.82)]

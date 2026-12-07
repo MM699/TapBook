@@ -396,6 +396,7 @@ struct HomeView: View {
     // MARK: - Actions
 
     private func logQuickTemplate(_ template: QuickTemplate) {
+        PersistenceController.shared.ensureAccountExists(named: template.accountName, in: modelContext, saveImmediately: false)
         let record = TransactionRecord(
             amount: template.amount,
             merchant: template.merchant,
@@ -506,7 +507,7 @@ struct TransactionEditorSheet: View {
     @State private var note: String = ""
     @State private var date: Date = .now
     @State private var category: SpendingCategory = .dining
-    @State private var selectedAccount: String = "Visa"
+    @State private var selectedAccount: String = "現金"
     @State private var currencyCode: String = "HKD"
     @FocusState private var isAmountFocused: Bool
 
@@ -861,6 +862,11 @@ struct TransactionEditorSheet: View {
             )
             modelContext.insert(record)
         }
+        PersistenceController.shared.ensureAccountExists(
+            named: selectedAccount,
+            in: modelContext,
+            saveImmediately: false
+        )
         try? modelContext.save()
 
         // Automatically learn merchant -> category for future auto-logging & manual entry

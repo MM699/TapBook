@@ -23,12 +23,107 @@ final class PersistenceController {
         }
         seedInitialDataIfNeeded()
         migrateDefaultOctopusRulesIfNeeded()
-        migrateDefaultAEAccountIfNeeded()
         migrateAppleStoreRuleIfNeeded()
         migrateOctopusApplePayTitlesIfNeeded()
         migrateGenericCardKeywordsIfNeeded()
-        migrateDefaultPayMeAlipayAccountsIfNeeded()
         migrateWalletCardMerchantCleanupIfNeeded()
+        syncMissingAccountsFromExistingTransactions()
+    }
+
+    /// Ensures every account name already seen in historical transactions has a PaymentAccount card.
+    func syncMissingAccountsFromExistingTransactions() {
+        let context = container.mainContext
+        guard let records = try? context.fetch(FetchDescriptor<TransactionRecord>()) else { return }
+        var didCreate = false
+        for record in records {
+            let trimmed = record.accountName.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            if ensureAccountExists(named: trimmed, in: context, saveImmediately: false) {
+                didCreate = true
+            }
+        }
+        if didCreate {
+            try? context.save()
+        }
+    }
+
+    @discardableResult
+    func ensureAccountExists(named rawName: String, in context: ModelContext, saveImmediately: Bool = true) -> Bool {
+        let trimmed = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+
+        let descriptor = FetchDescriptor<PaymentAccount>(sortBy: [SortDescriptor(\.sortOrder)])
+        let existing = (try? context.fetch(descriptor)) ?? []
+
+        // Already exists by exact case-insensitive name
+        if existing.contains(where: { $0.name.lowercased() == trimmed.lowercased() }) {
+            return false
+        }
+
+        let profile = Self.inferredAccountProfile(for: trimmed)
+        let nextOrder = (existing.map(\.sortOrder).max() ?? -1) + 1
+        let newAccount = PaymentAccount(
+            name: trimmed,
+            walletMatchKeywords: profile.keywords,
+            type: profile.type,
+            colorHex: profile.colorHex,
+            iconName: profile.iconName,
+            sortOrder: nextOrder
+        )
+        context.insert(newAccount)
+        if saveImmediately {
+            try? context.save()
+        }
+        return true
+    }
+
+    private static func inferredAccountProfile(for name: String) -> (type: AccountType, colorHex: String, iconName: String, keywords: String) {
+        let lower = name.lowercased()
+        if lower.contains("八達通") || lower.contains("octopus") {
+            return (.octopus, "#EA580C", "wave.3.right", "octopus,八達通")
+        }
+        if lower.contains("payme") {
+            return (.fps, "#E11D48", "qrcode", "payme")
+        }
+        if lower.contains("alipay") || lower.contains("支付寶") {
+            return (.fps, "#0EA5E9", "qrcode", "alipay,alipayhk,支付寶")
+        }
+        if lower.contains("paypal") {
+            return (.fps, "#1D4ED8", "globe", "paypal")
+        }
+        if lower.contains("現金") || lower.contains("cash") {
+            return (.cash, "#059669", "banknote.fill", "cash,現金")
+        }
+        if lower.contains("hsbc") || lower.contains("滙豐") {
+            return (.creditCard, "#DC2626", "creditcard.fill", "hsbc,滙豐")
+        }
+        if lower.contains("hang seng") || lower.contains("恒生") {
+            return (.creditCard, "#059669", "creditcard.fill", "hang seng,恒生")
+        }
+        if lower.contains("amex") || lower.contains("american express") || lower == "ae" || lower.contains("美國運通") {
+            return (.creditCard, "#0284C7", "creditcard.fill", "amex,american express,ae,美國運通")
+        }
+        if lower.contains("citi") {
+            return (.creditCard, "#1E40AF", "creditcard.fill", "citi,citibank")
+        }
+        if lower.contains("standard chartered") || lower.contains("scb") || lower.contains("渣打") {
+            return (.creditCard, "#0F766E", "creditcard.fill", "scb,standard chartered,渣打")
+        }
+        if lower.contains("bochk") || lower.contains("中銀") {
+            return (.creditCard, "#991B1B", "creditcard.fill", "bochk,中銀")
+        }
+        if lower.contains("mox") {
+            return (.creditCard, "#0D9488", "creditcard.fill", "mox")
+        }
+        if lower.contains("dbs") {
+            return (.creditCard, "#B91C1C", "creditcard.fill", "dbs")
+        }
+        if lower.contains("za") {
+            return (.creditCard, "#16A34A", "creditcard.fill", "za")
+        }
+        let palette = ["#1D4ED8", "#7C3AED", "#0284C7", "#0F766E", "#B91C1C", "#C2410C"]
+        let color = palette[abs(lower.hashValue) % palette.count]
+        return (.creditCard, color, "creditcard.fill", lower)
     }
 
     private func migrateWalletCardMerchantCleanupIfNeeded() {
@@ -71,55 +166,6 @@ final class PersistenceController {
             }
         }
         try? context.save()
-        UserDefaults.standard.set(true, forKey: migrationKey)
-    }
-
-    private func migrateDefaultPayMeAlipayAccountsIfNeeded() {
-        let migrationKey = "tapbook_migrated_payme_alipay_v1"
-        guard !UserDefaults.standard.bool(forKey: migrationKey) else { return }
-
-        let context = container.mainContext
-        let descriptor = FetchDescriptor<PaymentAccount>()
-        if let accounts = try? context.fetch(descriptor) {
-            var nextOrder = (accounts.map(\.sortOrder).max() ?? 4) + 1
-            var didModify = false
-
-            let hasPayMe = accounts.contains {
-                ($0.name + " " + $0.walletMatchKeywords).lowercased().contains("payme")
-            }
-            if !hasPayMe {
-                context.insert(PaymentAccount(
-                    name: "PayMe",
-                    walletMatchKeywords: "payme",
-                    type: .fps,
-                    colorHex: "#DC2626",
-                    iconName: "qrcode",
-                    sortOrder: nextOrder
-                ))
-                nextOrder += 1
-                didModify = true
-            }
-
-            let hasAlipay = accounts.contains {
-                let lower = ($0.name + " " + $0.walletMatchKeywords).lowercased()
-                return lower.contains("alipay") || lower.contains("支付寶")
-            }
-            if !hasAlipay {
-                context.insert(PaymentAccount(
-                    name: "AlipayHK",
-                    walletMatchKeywords: "alipay,alipayhk,支付寶",
-                    type: .fps,
-                    colorHex: "#0284C7",
-                    iconName: "qrcode",
-                    sortOrder: nextOrder
-                ))
-                didModify = true
-            }
-
-            if didModify {
-                try? context.save()
-            }
-        }
         UserDefaults.standard.set(true, forKey: migrationKey)
     }
 
@@ -199,33 +245,6 @@ final class PersistenceController {
         UserDefaults.standard.set(true, forKey: migrationKey)
     }
 
-    private func migrateDefaultAEAccountIfNeeded() {
-        let migrationKey = "tapbook_migrated_ae_account_v1"
-        guard !UserDefaults.standard.bool(forKey: migrationKey) else { return }
-
-        let context = container.mainContext
-        let descriptor = FetchDescriptor<PaymentAccount>()
-        if let accounts = try? context.fetch(descriptor) {
-            let hasAE = accounts.contains {
-                let lower = ($0.name + " " + $0.walletMatchKeywords).lowercased()
-                return lower.contains("amex") || lower.contains("american express") || $0.name.uppercased() == "AE"
-            }
-            if !hasAE {
-                let aeAccount = PaymentAccount(
-                    name: "AE",
-                    walletMatchKeywords: "amex,american express,ae,explorer,platinum,blue cash,美國運通",
-                    type: .creditCard,
-                    colorHex: "#0284C7",
-                    iconName: "creditcard.fill",
-                    sortOrder: 2
-                )
-                context.insert(aeAccount)
-                try? context.save()
-            }
-        }
-        UserDefaults.standard.set(true, forKey: migrationKey)
-    }
-
     // MARK: - Shortcuts Debug Log
 
     private static let debugLogKey = "tapbook_shortcuts_debug_log"
@@ -279,68 +298,18 @@ final class PersistenceController {
     func seedInitialDataIfNeeded() {
         let context = container.mainContext
 
-        // 1. Seed Default Payment Accounts
+        // 1. Seed minimal baseline account only (Cash) — all Apple Pay / e-wallet cards
+        //    are auto-discovered on first real payment so every user sees only their own cards.
         let accountDescriptor = FetchDescriptor<PaymentAccount>()
         if (try? context.fetchCount(accountDescriptor)) == 0 {
-            let defaults: [PaymentAccount] = [
-                PaymentAccount(
-                    name: "Visa",
-                    walletMatchKeywords: "visa",
-                    type: .creditCard,
-                    colorHex: "#1E3A8A",
-                    iconName: "creditcard.fill",
-                    sortOrder: 0
-                ),
-                PaymentAccount(
-                    name: "Mastercard",
-                    walletMatchKeywords: "mastercard,master",
-                    type: .creditCard,
-                    colorHex: "#B91C1C",
-                    iconName: "creditcard.fill",
-                    sortOrder: 1
-                ),
-                PaymentAccount(
-                    name: "AE",
-                    walletMatchKeywords: "amex,american express,ae,explorer,platinum,blue cash,美國運通",
-                    type: .creditCard,
-                    colorHex: "#0284C7",
-                    iconName: "creditcard.fill",
-                    sortOrder: 2
-                ),
-                PaymentAccount(
-                    name: "八達通",
-                    walletMatchKeywords: "octopus,八達通",
-                    type: .octopus,
-                    colorHex: "#EA580C",
-                    iconName: "wave.3.right",
-                    sortOrder: 3
-                ),
-                PaymentAccount(
-                    name: "PayMe",
-                    walletMatchKeywords: "payme",
-                    type: .fps,
-                    colorHex: "#DC2626",
-                    iconName: "qrcode",
-                    sortOrder: 4
-                ),
-                PaymentAccount(
-                    name: "AlipayHK",
-                    walletMatchKeywords: "alipay,alipayhk,支付寶",
-                    type: .fps,
-                    colorHex: "#0284C7",
-                    iconName: "qrcode",
-                    sortOrder: 5
-                ),
-                PaymentAccount(
-                    name: "現金",
-                    walletMatchKeywords: "cash,現金",
-                    type: .cash,
-                    colorHex: "#15803D",
-                    iconName: "banknote.fill",
-                    sortOrder: 6
-                )
-            ]
-            defaults.forEach { context.insert($0) }
+            context.insert(PaymentAccount(
+                name: "現金",
+                walletMatchKeywords: "cash,現金",
+                type: .cash,
+                colorHex: "#059669",
+                iconName: "banknote.fill",
+                sortOrder: 0
+            ))
         }
 
         // 2. Seed Default Hong Kong Merchant Categorization Rules
@@ -557,6 +526,9 @@ final class PersistenceController {
         } else {
             matchedAccount = matchAccount(for: cardName, in: context)
         }
+
+        // Auto-discover & register any new Apple Pay / bank / e-wallet card on first use
+        ensureAccountExists(named: matchedAccount, in: context, saveImmediately: false)
 
         let finalMerchant: String
         if !trimmedMerchant.isEmpty {

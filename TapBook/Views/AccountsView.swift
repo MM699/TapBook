@@ -27,6 +27,19 @@ struct AccountsView: View {
             .reduce(0) { $0 + $1.amount }
     }
 
+    private var unusedAccountCount: Int {
+        let usedNames = Set(transactions.map(\.accountName))
+        return accounts.filter { $0.type != .cash && !usedNames.contains($0.name) }.count
+    }
+
+    private func removeUnusedAccounts() {
+        let usedNames = Set(transactions.map(\.accountName))
+        for account in accounts where account.type != .cash && !usedNames.contains(account.name) {
+            modelContext.delete(account)
+        }
+        try? modelContext.save()
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -50,11 +63,11 @@ struct AccountsView: View {
                         try? modelContext.save()
                     }
                 } header: {
-                    Text(lang.t("付款卡片與帳戶（對應 Apple Wallet）", "Cards & Accounts (Apple Wallet Matching)"))
+                    Text(lang.t("你的卡片與電子錢包（自動感應新增）", "Your Cards & Wallets (Auto-Discovered)"))
                 } footer: {
                     Text(lang.t(
-                        "點選卡片可設定「Apple Wallet 關鍵字」，當捷徑傳入銀行卡名稱時會自動配對到對應帳戶。",
-                        "Tap a card to customize Apple Wallet matching keywords so incoming Shortcuts transactions map automatically."
+                        "每當你用新嘅 Apple Pay 信用卡、八達通、PayMe 或 AlipayHK 付款，系統就會自動將該卡加到此列表（iOS 不允許直接掃描未用過嘅 Wallet 卡片）。你亦可左掃刪除未用嘅卡片，或按右上角 ＋ 手動新增。",
+                        "Whenever you pay with a new Apple Pay card, Octopus, PayMe, or AlipayHK, TapBook automatically adds it here (iOS does not allow scanning unused Wallet cards). Swipe left to remove unused cards, or tap + to add manually."
                     ))
                 }
 
@@ -108,7 +121,22 @@ struct AccountsView: View {
             .background(TapBookTheme.canvasBackground)
             .navigationTitle(lang.t("帳戶與卡片", "Accounts"))
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    if unusedAccountCount > 0 {
+                        Menu {
+                            Button(role: .destructive) {
+                                removeUnusedAccounts()
+                            } label: {
+                                Label(
+                                    lang.t("清理 \(unusedAccountCount) 張無交易紀錄的卡片", "Remove \(unusedAccountCount) Unused Cards"),
+                                    systemImage: "sparkles"
+                                )
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
+                        }
+                    }
+
                     Button {
                         showingAddAccount = true
                     } label: {

@@ -105,3 +105,15 @@ This document records key technical and product decisions made for **TapBook** a
   2. Implement `NotificationParser` to parse Hong Kong payment notifications from Wallet/Octopus, PayMe, AlipayHK, and local banks while stripping balance/credit-limit clauses and ignoring OTPs, incoming transfers, and refunds.
   3. Seed `PayMe` and `AlipayHK` accounts (with idempotent migration for existing installs) and add a 30-second deduplication window in `PersistenceController` in case both Transaction and Notification automations fire for the same payment.
 - **Consequences**: Exact HKD amounts for Octopus, PayMe, AlipayHK, and online/in-app card notifications are logged automatically and offline on device.
+
+---
+
+## ADR-011: Dynamic Auto-Discovery of Apple Pay & E-Wallet Cards (No Hardcoded Credit Cards)
+
+- **Status**: Accepted
+- **Context**: iOS `PassKit` forbids third-party apps from enumerating a user's Apple Wallet cards upfront. Previously, TapBook hardcoded preset cards (`Visa`, `Mastercard`, `AE`, `PayMe`, `AlipayHK`), which did not match each user's actual bank cards and left unmatched incoming cards (e.g., `HSBC`) missing from the Accounts tab.
+- **Decision**:
+  1. On fresh installs, seed only a single universal baseline account (`現金` / Cash).
+  2. Automatically create a brand-styled `PaymentAccount` card (`ensureAccountExists`) the very first time any Apple Pay card, bank alert, Octopus, PayMe, AlipayHK, or PayPal payment is logged, and retroactively sync any card already present in historical transactions.
+  3. Provide a 1-tap **"Remove Unused Cards"** option in Accounts so existing users can clear any unused legacy preset cards cleanly.
+- **Consequences**: Every user automatically builds a personalized wallet card deck matching only the real cards and e-wallets they actually pay with.
