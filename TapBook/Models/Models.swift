@@ -12,6 +12,7 @@ enum SpendingCategory: String, CaseIterable, Codable, Identifiable {
     case convenience
     case coffee
     case entertainment
+    case subscription
     case bills
     case health
     case octopusTopUp
@@ -28,6 +29,7 @@ enum SpendingCategory: String, CaseIterable, Codable, Identifiable {
         case .convenience: return "storefront.fill"
         case .coffee: return "cup.and.saucer.fill"
         case .entertainment: return "film.fill"
+        case .subscription: return "repeat.circle.fill"
         case .bills: return "doc.text.fill"
         case .health: return "cross.case.fill"
         case .octopusTopUp: return "creditcard.and.123"
@@ -44,6 +46,7 @@ enum SpendingCategory: String, CaseIterable, Codable, Identifiable {
         case .convenience: return Color(hex: "#059669")
         case .coffee: return Color(hex: "#B45309")
         case .entertainment: return Color(hex: "#7C3AED")
+        case .subscription: return Color(hex: "#0284C7")
         case .bills: return Color(hex: "#4F46E5")
         case .health: return Color(hex: "#DC2626")
         case .octopusTopUp: return Color(hex: "#EA580C")
@@ -60,6 +63,7 @@ enum SpendingCategory: String, CaseIterable, Codable, Identifiable {
         case .convenience: return isChinese ? "便利店" : "Convenience"
         case .coffee: return isChinese ? "咖啡飲品" : "Coffee & Drinks"
         case .entertainment: return isChinese ? "娛樂" : "Entertainment"
+        case .subscription: return isChinese ? "訂閱服務" : "Subscriptions"
         case .bills: return isChinese ? "帳單雜費" : "Bills"
         case .health: return isChinese ? "醫療保健" : "Health"
         case .octopusTopUp: return isChinese ? "八達通增值" : "Octopus Top-Up"
@@ -74,6 +78,7 @@ enum TransactionSource: String, Codable, CaseIterable {
     case manual
     case appleWallet
     case quickTemplate
+    case recurring
     case siri
 
     var icon: String {
@@ -81,6 +86,7 @@ enum TransactionSource: String, Codable, CaseIterable {
         case .manual: return "square.and.pencil"
         case .appleWallet: return "wave.3.right.circle.fill"
         case .quickTemplate: return "bolt.fill"
+        case .recurring: return "calendar.badge.clock"
         case .siri: return "waveform.circle.fill"
         }
     }
@@ -90,6 +96,7 @@ enum TransactionSource: String, Codable, CaseIterable {
         case .manual: return isChinese ? "手動" : "Manual"
         case .appleWallet: return isChinese ? "Apple Wallet 自動" : "Apple Wallet"
         case .quickTemplate: return isChinese ? "快捷記帳" : "Quick Tap"
+        case .recurring: return isChinese ? "定期記帳" : "Scheduled"
         case .siri: return "Siri"
         }
     }
@@ -281,5 +288,126 @@ final class QuickTemplate {
 
     func title(isChinese: Bool) -> String {
         isChinese ? titleZh : titleEn
+    }
+}
+
+// MARK: - Recurrence Frequency & Recurring Expenses / Subscriptions
+
+enum RecurrenceFrequency: String, CaseIterable, Codable, Identifiable {
+    case daily
+    case weekly
+    case biweekly
+    case monthly
+    case quarterly
+    case yearly
+
+    var id: String { rawValue }
+
+    func displayName(isChinese: Bool) -> String {
+        switch self {
+        case .daily: return isChinese ? "每日" : "Daily"
+        case .weekly: return isChinese ? "每週" : "Weekly"
+        case .biweekly: return isChinese ? "每兩週" : "Every 2 Weeks"
+        case .monthly: return isChinese ? "每月" : "Monthly"
+        case .quarterly: return isChinese ? "每季（3個月）" : "Quarterly"
+        case .yearly: return isChinese ? "每年" : "Yearly"
+        }
+    }
+
+    func shortLabel(isChinese: Bool) -> String {
+        switch self {
+        case .daily: return isChinese ? "每日" : "Daily"
+        case .weekly: return isChinese ? "每週" : "Weekly"
+        case .biweekly: return isChinese ? "雙週" : "Biweekly"
+        case .monthly: return isChinese ? "每月" : "Monthly"
+        case .quarterly: return isChinese ? "每季" : "Quarterly"
+        case .yearly: return isChinese ? "每年" : "Yearly"
+        }
+    }
+
+    func nextDate(after date: Date) -> Date {
+        let cal = Calendar.current
+        switch self {
+        case .daily:
+            return cal.date(byAdding: .day, value: 1, to: date) ?? date
+        case .weekly:
+            return cal.date(byAdding: .day, value: 7, to: date) ?? date
+        case .biweekly:
+            return cal.date(byAdding: .day, value: 14, to: date) ?? date
+        case .monthly:
+            return cal.date(byAdding: .month, value: 1, to: date) ?? date
+        case .quarterly:
+            return cal.date(byAdding: .month, value: 3, to: date) ?? date
+        case .yearly:
+            return cal.date(byAdding: .year, value: 1, to: date) ?? date
+        }
+    }
+
+    func monthlyEquivalent(for amount: Double) -> Double {
+        switch self {
+        case .daily: return amount * 30.0
+        case .weekly: return amount * (52.0 / 12.0)
+        case .biweekly: return amount * (26.0 / 12.0)
+        case .monthly: return amount
+        case .quarterly: return amount / 3.0
+        case .yearly: return amount / 12.0
+        }
+    }
+}
+
+@Model
+final class RecurringExpense {
+    var id: UUID
+    var title: String
+    var amount: Double
+    var currencyCode: String
+    var categoryRaw: String
+    var accountName: String
+    var note: String
+    var frequencyRaw: String
+    var isSubscription: Bool
+    var nextDueDate: Date
+    var lastLoggedDate: Date?
+    var isActive: Bool
+    var createdAt: Date
+
+    init(
+        id: UUID = UUID(),
+        title: String,
+        amount: Double,
+        currencyCode: String = "HKD",
+        category: SpendingCategory = .subscription,
+        accountName: String = "現金",
+        note: String = "",
+        frequency: RecurrenceFrequency = .monthly,
+        isSubscription: Bool = true,
+        nextDueDate: Date = .now,
+        lastLoggedDate: Date? = nil,
+        isActive: Bool = true,
+        createdAt: Date = .now
+    ) {
+        self.id = id
+        self.title = title
+        self.amount = amount
+        self.currencyCode = currencyCode
+        self.categoryRaw = category.rawValue
+        self.accountName = accountName
+        self.note = note
+        self.frequencyRaw = frequency.rawValue
+        self.isSubscription = isSubscription
+        self.nextDueDate = nextDueDate
+        self.lastLoggedDate = lastLoggedDate
+        self.isActive = isActive
+        self.createdAt = createdAt
+    }
+
+    var category: SpendingCategory {
+        get { SpendingCategory(rawValue: categoryRaw) ?? .subscription }
+        set { categoryRaw = newValue.rawValue }
+    }
+
+    var frequency: RecurrenceFrequency {
+        get { RecurrenceFrequency(rawValue: frequencyRaw) ?? .monthly }
+        set { frequencyRaw = newValue.rawValue }
     }
 }

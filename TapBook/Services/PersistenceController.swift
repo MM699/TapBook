@@ -13,7 +13,8 @@ final class PersistenceController {
             TransactionRecord.self,
             PaymentAccount.self,
             MerchantRule.self,
-            QuickTemplate.self
+            QuickTemplate.self,
+            RecurringExpense.self
         ])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
         do {
@@ -27,7 +28,132 @@ final class PersistenceController {
         migrateOctopusApplePayTitlesIfNeeded()
         migrateGenericCardKeywordsIfNeeded()
         migrateWalletCardMerchantCleanupIfNeeded()
+        migrateSubscriptionRulesIfNeeded()
         syncMissingAccountsFromExistingTransactions()
+        processDueRecurringExpenses()
+    }
+
+    // MARK: - Recurring Expenses & Subscriptions Scheduler
+
+    private func migrateSubscriptionRulesIfNeeded() {
+        let migrationKey = "tapbook_migrated_subscription_rules_v1"
+        guard !UserDefaults.standard.bool(forKey: migrationKey) else { return }
+
+        let context = container.mainContext
+        let existingRules = (try? context.fetch(FetchDescriptor<MerchantRule>())) ?? []
+        let existingKeywords = Set(existingRules.map { $0.keyword.lowercased() })
+
+        let subscriptionKeywords = [
+            "netflix", "spotify", "disney", "youtube", "icloud", "apple one", "apple music",
+            "chatgpt", "openai", "claude", "google one", "adobe", "microsoft 365",
+            "kkbox", "moov", "now tv", "viu", "hkbn", "netvigator", "csl", "smartone", "3hk"
+        ]
+
+        var didModify = false
+        for kw in subscriptionKeywords where !existingKeywords.contains(kw) {
+            context.insert(MerchantRule(keyword: kw, category: .subscription, isDefault: true))
+            didModify = true
+        }
+        if didModify {
+            try? context.save()
+        }
+        UserDefaults.standard.set(true, forKey: migrationKey)
+    }
+
+    /// Automatically posts any active recurring expenses or subscriptions whose nextDueDate has arrived.
+    @discardableResult
+    func processDueRecurringExpenses(now: Date = .now) -> Int {
+        let context = container.mainContext
+        guard let items = try? context.fetch(FetchDescriptor<RecurringExpense>()) else { return 0 }
+
+        var postedCount = 0
+        var postedTitles: [String] = []
+        let maxCatchUpCycles = 24
+
+        for item in items where item.isActive {
+            var cycles = 0
+            while item.nextDueDate <= now && cycles < maxCatchUpCycles {
+                let dueDate = item.nextDueDate
+                let freqTag = item.isSubscription
+                    ? "訂閱 · \(item.frequency.shortLabel(isChinese: true))"
+                    : "定期 · \(item.frequency.shortLabel(isChinese: true))"
+                let combinedNote = item.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    ? freqTag
+                    : "\(item.note) · \(freqTag)"
+
+                ensureAccountExists(named: item.accountName, in: context, saveImmediately: false)
+                let record = TransactionRecord(
+                    amount: item.amount,
+                    merchant: item.title,
+                    note: combinedNote,
+                    date: dueDate,
+                    category: item.category,
+                    accountName: item.accountName,
+                    source: .recurring,
+                    currencyCode: item.currencyCode
+                )
+                context.insert(record)
+
+                item.lastLoggedDate = dueDate
+                item.nextDueDate = item.frequency.nextDate(after: dueDate)
+                postedCount += 1
+                if !postedTitles.contains(item.title) {
+                    postedTitles.append(item.title)
+                }
+                cycles += 1
+            }
+        }
+
+        if postedCount > 0 {
+            try? context.save()
+            sendRecurringPostedNotification(count: postedCount, titles: postedTitles)
+        }
+        return postedCount
+    }
+
+    /// Manually logs one occurrence of a recurring expense immediately and advances its next due date.
+    func logRecurringExpenseNow(_ item: RecurringExpense, in context: ModelContext, at date: Date = .now) {
+        let freqTag = item.isSubscription
+            ? "訂閱 · \(item.frequency.shortLabel(isChinese: true))"
+            : "定期 · \(item.frequency.shortLabel(isChinese: true))"
+        let combinedNote = item.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? freqTag
+            : "\(item.note) · \(freqTag)"
+
+        ensureAccountExists(named: item.accountName, in: context, saveImmediately: false)
+        let record = TransactionRecord(
+            amount: item.amount,
+            merchant: item.title,
+            note: combinedNote,
+            date: date,
+            category: item.category,
+            accountName: item.accountName,
+            source: .recurring,
+            currencyCode: item.currencyCode
+        )
+        context.insert(record)
+        item.lastLoggedDate = date
+        if item.nextDueDate <= date {
+            item.nextDueDate = item.frequency.nextDate(after: date)
+        }
+        try? context.save()
+    }
+
+    private func sendRecurringPostedNotification(count: Int, titles: [String]) {
+        let content = UNMutableNotificationContent()
+        content.title = "TapBook 定期／訂閱已自動入帳"
+        let summary = titles.prefix(3).joined(separator: "、")
+        content.body = count == 1
+            ? "已自動記錄：\(summary)"
+            : "已自動記錄 \(count) 筆固定支出：\(summary)"
+        content.sound = .default
+
+        let request = UNNotificationRequest(
+            identifier: "tapbook.recurring.\(UUID().uuidString)",
+            content: content,
+            trigger: nil
+        )
+        UNUserNotificationCenter.current().add(request)
     }
 
     /// Ensures every account name already seen in historical transactions has a PaymentAccount card.

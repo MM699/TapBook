@@ -13,6 +13,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
 
 @main
 struct TapBookApp: App {
+    @Environment(\.scenePhase) private var scenePhase
     @State private var languageStore = LanguageStore()
     private let notificationDelegate = NotificationDelegate()
 
@@ -26,6 +27,12 @@ struct TapBookApp: App {
                 .environment(languageStore)
                 .task {
                     _ = await PersistenceController.shared.requestNotificationPermission()
+                    PersistenceController.shared.processDueRecurringExpenses()
+                }
+                .onChange(of: scenePhase) { _, newPhase in
+                    if newPhase == .active {
+                        PersistenceController.shared.processDueRecurringExpenses()
+                    }
                 }
         }
         .modelContainer(PersistenceController.shared.container)

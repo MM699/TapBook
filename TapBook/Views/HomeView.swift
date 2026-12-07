@@ -6,6 +6,7 @@ import VisionKit
 enum HomeFilter: String, CaseIterable, Identifiable {
     case all
     case appleWallet
+    case recurring
     case octopus
     case manual
 
@@ -15,6 +16,7 @@ enum HomeFilter: String, CaseIterable, Identifiable {
         switch self {
         case .all: return isChinese ? "全部" : "All"
         case .appleWallet: return isChinese ? "自動記帳" : "Auto"
+        case .recurring: return isChinese ? "定期／訂閱" : "Recurring"
         case .octopus: return isChinese ? "八達通" : "Octopus"
         case .manual: return isChinese ? "手動" : "Manual"
         }
@@ -34,12 +36,16 @@ struct HomeView: View {
     @Query(sort: \PaymentAccount.sortOrder)
     private var accounts: [PaymentAccount]
 
+    @Query(sort: \RecurringExpense.nextDueDate)
+    private var recurringExpenses: [RecurringExpense]
+
     @AppStorage("tapbook_monthly_budget") private var monthlyBudget: Double = 8000
     @AppStorage("tapbook_exclude_topup_from_total") private var excludeTopUpFromTotal: Bool = true
 
     @State private var selectedFilter: HomeFilter = .all
     @State private var searchText: String = ""
     @State private var showingAddSheet = false
+    @State private var showingRecurringManager = false
     @State private var editingTransaction: TransactionRecord?
     @State private var toastMessage: String?
 
@@ -67,6 +73,8 @@ struct HomeView: View {
                 matchesFilter = true
             case .appleWallet:
                 matchesFilter = record.source == .appleWallet
+            case .recurring:
+                matchesFilter = record.source == .recurring || record.category == .subscription
             case .octopus:
                 matchesFilter = record.accountName.localizedCaseInsensitiveContains("八達通") ||
                     record.accountName.localizedCaseInsensitiveContains("octopus")
@@ -100,6 +108,7 @@ struct HomeView: View {
                 ScrollView {
                     VStack(spacing: 16) {
                         monthlyHeroCard
+                        recurringOverviewStrip
                         quickTemplatesSection
                         filterBar
                         transactionsListSection
@@ -148,13 +157,116 @@ struct HomeView: View {
                 }
             }
             .navigationTitle("TapBook")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        showingRecurringManager = true
+                    } label: {
+                        Label(
+                            lang.t("定期／訂閱", "Subscriptions"),
+                            systemImage: "calendar.badge.clock"
+                        )
+                        .font(.subheadline.weight(.semibold))
+                    }
+                }
+            }
             .sheet(isPresented: $showingAddSheet) {
                 TransactionEditorSheet(transaction: nil)
+            }
+            .sheet(isPresented: $showingRecurringManager) {
+                RecurringExpensesView()
             }
             .sheet(item: $editingTransaction) { record in
                 TransactionEditorSheet(transaction: record)
             }
         }
+    }
+
+    // MARK: - Recurring & Subscriptions Strip
+
+    private var activeRecurringItems: [RecurringExpense] {
+        recurringExpenses.filter(\.isActive)
+    }
+
+    private var monthlyRecurringEstimate: Double {
+        activeRecurringItems.reduce(0) { partial, item in
+            partial + item.frequency.monthlyEquivalent(for: item.amount)
+        }
+    }
+
+    @ViewBuilder
+    private var recurringOverviewStrip: some View {
+        Button {
+            showingRecurringManager = true
+        } label: {
+            HStack(spacing: 12) {
+                SolidIconBadge(
+                    systemName: "repeat.circle.fill",
+                    color: TapBookTheme.oceanCyan,
+                    size: 40,
+                    cornerRadius: 12,
+                    font: .title3.weight(.bold)
+                )
+
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text(lang.t("定期記帳與訂閱服務", "Recurring & Subscriptions"))
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(TapBookTheme.primaryInk)
+                        if !activeRecurringItems.isEmpty {
+                            Text("\(activeRecurringItems.count)")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(TapBookTheme.oceanCyan, in: Capsule())
+                        }
+                    }
+
+                    if let nextItem = activeRecurringItems.first {
+                        Text(lang.t(
+                            "下筆：\(nextItem.title) · \(lang.formatCurrency(nextItem.amount, currencyCode: nextItem.currencyCode))（\(nextItem.frequency.shortLabel(isChinese: true))）",
+                            "Next: \(nextItem.title) · \(lang.formatCurrency(nextItem.amount, currencyCode: nextItem.currencyCode)) (\(nextItem.frequency.shortLabel(isChinese: false)))"
+                        ))
+                        .font(.caption)
+                        .foregroundStyle(TapBookTheme.secondaryInk)
+                        .lineLimit(1)
+                    } else {
+                        Text(lang.t(
+                            "管理每月／每年固定開支、Netflix、iCloud、屋租等自動記帳",
+                            "Automate monthly/yearly bills, Netflix, iCloud, rent & more"
+                        ))
+                        .font(.caption)
+                        .foregroundStyle(TapBookTheme.secondaryInk)
+                        .lineLimit(1)
+                    }
+                }
+
+                Spacer(minLength: 4)
+
+                if !activeRecurringItems.isEmpty {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(lang.formatCurrency(monthlyRecurringEstimate))
+                            .font(.subheadline.weight(.bold).monospacedDigit())
+                            .foregroundStyle(TapBookTheme.primaryInk)
+                        Text(lang.t("月均固定", "/ month"))
+                            .font(.caption2)
+                            .foregroundStyle(TapBookTheme.secondaryInk)
+                    }
+                }
+
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(TapBookTheme.secondaryInk)
+            }
+            .padding(14)
+            .background(TapBookTheme.cardSurface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(TapBookTheme.cardBorder, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Monthly Hero Card
@@ -517,6 +629,10 @@ struct TransactionEditorSheet: View {
     @State private var scanStatusMessage: String?
     @State private var scanStatusIsError = false
 
+    @State private var isRecurring: Bool = false
+    @State private var recurrenceFrequency: RecurrenceFrequency = .monthly
+    @State private var isSubscription: Bool = false
+
     var isEditing: Bool { transaction != nil }
 
     private var parsedAmount: Double? {
@@ -652,6 +768,53 @@ struct TransactionEditorSheet: View {
 
                 Section(lang.t("備註", "Note")) {
                     TextField(lang.t("可留空", "Optional note"), text: $note)
+                }
+
+                Section {
+                    Toggle(isOn: $isRecurring.animation()) {
+                        Label(
+                            lang.t("按時自動記帳（每月／每年等）", "Repeat Automatically"),
+                            systemImage: "calendar.badge.clock"
+                        )
+                    }
+
+                    if isRecurring {
+                        Picker(lang.t("重複週期", "Frequency"), selection: $recurrenceFrequency) {
+                            ForEach(RecurrenceFrequency.allCases) { freq in
+                                Text(freq.displayName(isChinese: lang.isChinese)).tag(freq)
+                            }
+                        }
+
+                        Toggle(isOn: $isSubscription) {
+                            Label(
+                                lang.t("訂閱服務（Netflix、iCloud 等）", "Subscription Service"),
+                                systemImage: "repeat.circle.fill"
+                            )
+                        }
+                        .onChange(of: isSubscription) { _, enabled in
+                            if enabled {
+                                category = .subscription
+                            }
+                        }
+                    }
+                } header: {
+                    Text(lang.t("定期記帳與訂閱設定", "Schedule & Subscription"))
+                } footer: {
+                    if isRecurring {
+                        let nextDate = date > .now ? date : recurrenceFrequency.nextDate(after: date)
+                        let formattedNext = nextDate.formatted(date: .abbreviated, time: .omitted)
+                        if !isEditing && date > .now {
+                            Text(lang.t(
+                                "將於 \(formattedNext) 起按「\(recurrenceFrequency.displayName(isChinese: true))」自動入帳（今日不會重複記帳）。",
+                                "Scheduled to auto-log \(recurrenceFrequency.displayName(isChinese: false).lowercased()) starting \(formattedNext)."
+                            ))
+                        } else {
+                            Text(lang.t(
+                                "儲存後會先記今筆，下次自動記帳日期為 \(formattedNext)（\(recurrenceFrequency.displayName(isChinese: true))）。",
+                                "Logs this entry now and repeats \(recurrenceFrequency.displayName(isChinese: false).lowercased()) starting \(formattedNext)."
+                            ))
+                        }
+                    }
                 }
 
                 if let transaction {
@@ -873,18 +1036,65 @@ struct TransactionEditorSheet: View {
             transaction.category = category
             transaction.accountName = selectedAccount
             transaction.currencyCode = currencyCode
+
+            if isRecurring {
+                let schedule = RecurringExpense(
+                    title: finalMerchant,
+                    amount: amount,
+                    currencyCode: currencyCode,
+                    category: isSubscription ? .subscription : category,
+                    accountName: selectedAccount,
+                    note: cleanedNote,
+                    frequency: recurrenceFrequency,
+                    isSubscription: isSubscription,
+                    nextDueDate: recurrenceFrequency.nextDate(after: date),
+                    lastLoggedDate: date,
+                    isActive: true
+                )
+                modelContext.insert(schedule)
+            }
         } else {
-            let record = TransactionRecord(
-                amount: amount,
-                merchant: finalMerchant,
-                note: cleanedNote,
-                date: date,
-                category: category,
-                accountName: selectedAccount,
-                source: .manual,
-                currencyCode: currencyCode
-            )
-            modelContext.insert(record)
+            let isFutureStart = isRecurring && date > .now
+            if !isFutureStart {
+                let freqNote: String
+                if isRecurring {
+                    let tag = isSubscription
+                        ? "訂閱 · \(recurrenceFrequency.shortLabel(isChinese: true))"
+                        : "定期 · \(recurrenceFrequency.shortLabel(isChinese: true))"
+                    freqNote = cleanedNote.isEmpty ? tag : "\(cleanedNote) · \(tag)"
+                } else {
+                    freqNote = cleanedNote
+                }
+
+                let record = TransactionRecord(
+                    amount: amount,
+                    merchant: finalMerchant,
+                    note: freqNote,
+                    date: date,
+                    category: category,
+                    accountName: selectedAccount,
+                    source: isRecurring ? .recurring : .manual,
+                    currencyCode: currencyCode
+                )
+                modelContext.insert(record)
+            }
+
+            if isRecurring {
+                let schedule = RecurringExpense(
+                    title: finalMerchant,
+                    amount: amount,
+                    currencyCode: currencyCode,
+                    category: isSubscription ? .subscription : category,
+                    accountName: selectedAccount,
+                    note: cleanedNote,
+                    frequency: recurrenceFrequency,
+                    isSubscription: isSubscription,
+                    nextDueDate: isFutureStart ? date : recurrenceFrequency.nextDate(after: date),
+                    lastLoggedDate: isFutureStart ? nil : date,
+                    isActive: true
+                )
+                modelContext.insert(schedule)
+            }
         }
         PersistenceController.shared.ensureAccountExists(
             named: selectedAccount,
