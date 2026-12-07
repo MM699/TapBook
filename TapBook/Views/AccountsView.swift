@@ -1,5 +1,7 @@
+import PhotosUI
 import SwiftData
 import SwiftUI
+import UIKit
 
 struct AccountsView: View {
     @Environment(\.modelContext) private var modelContext
@@ -160,6 +162,40 @@ struct AccountsView: View {
     }
 }
 
+struct CardGradientSurface: View {
+    let colors: [Color]
+    var cornerRadius: CGFloat = 20
+
+    var body: some View {
+        let resolved = colors.isEmpty ? [Color(hex: "#1E3A8A"), Color(hex: "#2563EB")] : colors
+        ZStack {
+            LinearGradient(
+                colors: resolved,
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            // Subtle Apple Wallet specular highlight
+            RadialGradient(
+                colors: [.white.opacity(0.22), .clear],
+                center: .topTrailing,
+                startRadius: 8,
+                endRadius: 210
+            )
+            // Gentle bottom-left depth vignette so typography stays sharp
+            LinearGradient(
+                colors: [.clear, .black.opacity(0.16)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .stroke(.white.opacity(0.22), lineWidth: 1)
+        )
+    }
+}
+
 struct AccountCardRow: View {
     @Environment(LanguageStore.self) private var lang
     let account: PaymentAccount
@@ -178,6 +214,7 @@ struct AccountCardRow: View {
                 Text(account.name)
                     .font(.headline.weight(.bold))
                     .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
 
                 Spacer()
 
@@ -193,35 +230,25 @@ struct AccountCardRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(lang.t("今月支出", "This Month"))
                         .font(.caption2.weight(.medium))
-                        .foregroundStyle(.white.opacity(0.84))
+                        .foregroundStyle(.white.opacity(0.86))
                     Text(lang.formatCurrency(monthlySpent))
                         .font(.title2.weight(.bold).monospacedDigit())
                         .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
                 }
                 Spacer()
                 if !account.walletMatchKeywords.isEmpty {
                     Text(lang.t("關鍵字：\(account.walletMatchKeywords)", "Match: \(account.walletMatchKeywords)"))
                         .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.82))
+                        .foregroundStyle(.white.opacity(0.84))
                         .lineLimit(1)
                         .frame(maxWidth: 165, alignment: .trailing)
                 }
             }
         }
         .padding(18)
-        .background(
-            LinearGradient(
-                colors: colors,
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(.white.opacity(0.18), lineWidth: 1)
-        )
-        .shadow(color: (colors.last ?? Color(hex: account.colorHex)).opacity(0.32), radius: 8, y: 4)
+        .background(CardGradientSurface(colors: colors, cornerRadius: 20))
+        .shadow(color: (colors.first ?? Color(hex: account.colorHex)).opacity(0.32), radius: 10, y: 5)
     }
 }
 
@@ -236,17 +263,186 @@ struct AccountEditorSheet: View {
     @State private var name: String = ""
     @State private var type: AccountType = .creditCard
     @State private var keywords: String = ""
-    @State private var colorHex: String = "#1E3A8A"
+    @State private var colorHex: String = "#0F172A,#1D4ED8,#0284C7"
+    @State private var startColor: Color = Color(hex: "#0F172A")
+    @State private var endColor: Color = Color(hex: "#0284C7")
+    @State private var isSyncingPickers = false
+    @State private var hasCustomColor = false
     @State private var showingRenameConfirm = false
     @State private var affectedCount: Int = 0
 
-    private let palette = ["#1E3A8A", "#B91C1C", "#EA580C", "#15803D", "#6D28D9", "#0F766E", "#334155"]
+    @State private var selectedArtworkItem: PhotosPickerItem?
+    @State private var isExtractingColors = false
+    @State private var extractStatusMessage: String?
+
+    private var previewColors: [Color] {
+        TapBookTheme.gradientColors(fromHexString: colorHex)
+    }
+
+    private var currentHexStops: [String] {
+        TapBookTheme.parseHexStops(colorHex)
+    }
 
     var body: some View {
         NavigationStack {
             Form {
+                // Live Apple Pay Card Gradient Preview
+                Section {
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack(spacing: 10) {
+                            Image(systemName: type.defaultIcon)
+                                .font(.body.weight(.bold))
+                                .foregroundStyle(.white)
+                                .frame(width: 34, height: 34)
+                                .background(.white.opacity(0.22), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                            Text(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                 ? lang.t("你的卡片名稱", "Your Card Name")
+                                 : name)
+                                .font(.headline.weight(.bold))
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+
+                            Spacer()
+
+                            Text(type.displayName(isChinese: lang.isChinese))
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 4)
+                                .background(.white.opacity(0.22), in: Capsule())
+                        }
+
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(lang.t("真實卡面漸變預覽", "Live Card Gradient Preview"))
+                                    .font(.caption2.weight(.medium))
+                                    .foregroundStyle(.white.opacity(0.84))
+                                Text("HK$1,280.00")
+                                    .font(.title3.weight(.bold).monospacedDigit())
+                                    .foregroundStyle(.white)
+                            }
+                            Spacer()
+                            HStack(spacing: 5) {
+                                ForEach(Array(previewColors.enumerated()), id: \.offset) { _, stopColor in
+                                    Circle()
+                                        .fill(stopColor)
+                                        .frame(width: 14, height: 14)
+                                        .overlay(Circle().stroke(.white.opacity(0.75), lineWidth: 1))
+                                }
+                            }
+                        }
+                    }
+                    .padding(18)
+                    .background(CardGradientSurface(colors: previewColors, cornerRadius: 20))
+                    .shadow(color: (previewColors.first ?? .blue).opacity(0.28), radius: 8, y: 4)
+                    .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
+                    .listRowBackground(Color.clear)
+                }
+
+                // Extract Gradient from Real Apple Pay Screenshot
+                Section {
+                    PhotosPicker(selection: $selectedArtworkItem, matching: .images) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "eyedropper.halffull")
+                                .font(.body.weight(.bold))
+                                .foregroundStyle(.white)
+                                .frame(width: 34, height: 34)
+                                .background(
+                                    LinearGradient(
+                                        colors: [TapBookTheme.cobalt, Color(hex: "#7C3AED")],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    ),
+                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                )
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(lang.t("從 Apple Pay 截圖／卡面相片吸色", "Match Colors from Apple Pay Screenshot"))
+                                    .font(.subheadline.weight(.bold))
+                                    .foregroundStyle(TapBookTheme.primaryInk)
+                                Text(lang.t("本機自動擷取卡面主色與副色，產生真實漸變", "Extracts dominant card tones on-device into a gradient"))
+                                    .font(.caption)
+                                    .foregroundStyle(TapBookTheme.secondaryInk)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(TapBookTheme.secondaryInk)
+                        }
+                        .padding(.vertical, 4)
+                    }
+
+                    if isExtractingColors {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text(lang.t("正在分析卡面真實色彩...", "Analyzing card artwork colors..."))
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(TapBookTheme.secondaryInk)
+                        }
+                    } else if let extractStatusMessage {
+                        Label(extractStatusMessage, systemImage: "checkmark.circle.fill")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(TapBookTheme.emerald)
+                    }
+                } header: {
+                    Text(lang.t("真實 Apple Pay 卡面吸色", "Real Card Color Extraction"))
+                }
+
+                // Hong Kong Real Card Skins Carousel
+                Section {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 10) {
+                            ForEach(TapBookTheme.hkCardSkins) { skin in
+                                let isSelected = colorHex.lowercased() == skin.storageString.lowercased()
+                                Button {
+                                    applySkin(skin)
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        ZStack(alignment: .topTrailing) {
+                                            CardGradientSurface(colors: skin.colors, cornerRadius: 11)
+                                                .frame(width: 86, height: 52)
+                                            if isSelected {
+                                                Image(systemName: "checkmark.circle.fill")
+                                                    .font(.caption.weight(.bold))
+                                                    .foregroundStyle(.white)
+                                                    .padding(5)
+                                            }
+                                        }
+                                        Text(skin.displayName(isChinese: lang.isChinese))
+                                            .font(.caption2.weight(.semibold))
+                                            .foregroundStyle(TapBookTheme.primaryInk)
+                                            .lineLimit(1)
+                                            .frame(width: 86, alignment: .leading)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                    .listRowInsets(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14))
+
+                    ColorPicker(lang.t("漸變起點色（左上）", "Gradient Start (Top-Left)"), selection: $startColor, supportsOpacity: false)
+                        .onChange(of: startColor) { _, _ in
+                            syncCustomTwoStopGradient()
+                        }
+
+                    ColorPicker(lang.t("漸變終點色（右下）", "Gradient End (Bottom-Right)"), selection: $endColor, supportsOpacity: false)
+                        .onChange(of: endColor) { _, _ in
+                            syncCustomTwoStopGradient()
+                        }
+                } header: {
+                    Text(lang.t("香港真實卡面漸變庫與微調", "HK Card Skins & Gradient Customizer"))
+                }
+
                 Section(lang.t("基本資料", "Account Info")) {
-                    TextField(lang.t("帳戶名稱（例如：HSBC Visa、八達通）", "Name (e.g. HSBC Visa, Octopus)"), text: $name)
+                    TextField(lang.t("帳戶名稱（例如：HSBC Red、AE Explorer）", "Name (e.g. HSBC Red, AE Explorer)"), text: $name)
+                        .onChange(of: name) { _, newName in
+                            if !hasCustomColor, let skin = TapBookTheme.matchingHKCardSkin(for: newName, keywords: keywords) {
+                                colorHex = skin.storageString
+                                syncPickersFromColorHex()
+                            }
+                        }
                     Picker(lang.t("類型", "Type"), selection: $type) {
                         ForEach(AccountType.allCases) { item in
                             Text(item.displayName(isChinese: lang.isChinese)).tag(item)
@@ -263,25 +459,6 @@ struct AccountEditorSheet: View {
                         "當 Apple Wallet 傳入嘅卡名包含呢啲字眼時，就會自動歸入此帳戶。",
                         "Incoming Apple Wallet card names containing these keywords will automatically match this account."
                     ))
-                }
-
-                Section(lang.t("卡片顏色", "Card Color")) {
-                    HStack(spacing: 12) {
-                        ForEach(palette, id: \.self) { hex in
-                            Circle()
-                                .fill(Color(hex: hex))
-                                .frame(width: 30, height: 30)
-                                .overlay {
-                                    if colorHex == hex {
-                                        Image(systemName: "checkmark")
-                                            .font(.caption.weight(.bold))
-                                            .foregroundStyle(.white)
-                                    }
-                                }
-                                .onTapGesture { colorHex = hex }
-                        }
-                    }
-                    .padding(.vertical, 4)
                 }
             }
             .navigationTitle(account == nil ? lang.t("新增帳戶", "Add Account") : lang.t("編輯帳戶", "Edit Account"))
@@ -321,9 +498,83 @@ struct AccountEditorSheet: View {
                     name = account.name
                     type = account.type
                     keywords = account.walletMatchKeywords
-                    colorHex = account.colorHex
+                    let stops = TapBookTheme.parseHexStops(account.colorHex)
+                    if stops.count >= 2 {
+                        colorHex = account.colorHex
+                        hasCustomColor = true
+                    } else if let skin = TapBookTheme.matchingHKCardSkin(for: account.name, keywords: account.walletMatchKeywords) {
+                        colorHex = skin.storageString
+                    } else {
+                        colorHex = account.colorHex
+                    }
+                    syncPickersFromColorHex()
+                } else {
+                    syncPickersFromColorHex()
                 }
             }
+            .onChange(of: selectedArtworkItem) { _, newItem in
+                guard let newItem else { return }
+                isExtractingColors = true
+                extractStatusMessage = nil
+                Task {
+                    defer {
+                        Task { @MainActor in
+                            isExtractingColors = false
+                            selectedArtworkItem = nil
+                        }
+                    }
+                    guard let data = try? await newItem.loadTransferable(type: Data.self),
+                          let image = UIImage(data: data) else {
+                        return
+                    }
+                    let extracted = await CardArtworkColorExtractor.extractGradient(from: image)
+                    await MainActor.run {
+                        colorHex = extracted.storageString
+                        hasCustomColor = true
+                        syncPickersFromColorHex()
+                        let count = extracted.hexStops.count
+                        extractStatusMessage = extracted.detectedCardRect
+                            ? lang.t("已自動框選卡面並擷取 \(count) 個真實漸變色！", "Card detected — extracted \(count) authentic gradient tones!")
+                            : lang.t("已從截圖擷取 \(count) 個漸變色！", "Extracted \(count) gradient tones from screenshot!")
+                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    }
+                }
+            }
+        }
+    }
+
+    private func applySkin(_ skin: HKCardSkin) {
+        colorHex = skin.storageString
+        hasCustomColor = true
+        extractStatusMessage = nil
+        syncPickersFromColorHex()
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    private func syncPickersFromColorHex() {
+        isSyncingPickers = true
+        let colors = TapBookTheme.gradientColors(fromHexString: colorHex)
+        if let first = colors.first {
+            startColor = first
+        }
+        if let last = colors.last {
+            endColor = last
+        }
+        DispatchQueue.main.async {
+            isSyncingPickers = false
+        }
+    }
+
+    private func syncCustomTwoStopGradient() {
+        guard !isSyncingPickers else { return }
+        let startHex = startColor.toHexString()
+        let endHex = endColor.toHexString()
+        let stops = TapBookTheme.parseHexStops(colorHex)
+        let currentStart = stops.first?.uppercased()
+        let currentEnd = stops.last?.uppercased()
+        if startHex.uppercased() != currentStart || endHex.uppercased() != currentEnd {
+            colorHex = "\(startHex),\(endHex)"
+            hasCustomColor = true
         }
     }
 

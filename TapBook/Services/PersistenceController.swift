@@ -79,51 +79,60 @@ final class PersistenceController {
 
     private static func inferredAccountProfile(for name: String) -> (type: AccountType, colorHex: String, iconName: String, keywords: String) {
         let lower = name.lowercased()
+        let skinGradient = TapBookTheme.matchingHKCardSkin(for: name)?.storageString
+
         if lower.contains("八達通") || lower.contains("octopus") {
-            return (.octopus, "#EA580C", "wave.3.right", "octopus,八達通")
+            return (.octopus, skinGradient ?? "#C2410C,#EA580C,#F59E0B", "wave.3.right", "octopus,八達通")
         }
         if lower.contains("payme") {
-            return (.fps, "#E11D48", "qrcode", "payme")
+            return (.fps, skinGradient ?? "#881337,#E11D48,#F43F5E", "qrcode", "payme")
         }
         if lower.contains("alipay") || lower.contains("支付寶") {
-            return (.fps, "#0EA5E9", "qrcode", "alipay,alipayhk,支付寶")
+            return (.fps, skinGradient ?? "#1E40AF,#0284C7,#0EA5E9", "qrcode", "alipay,alipayhk,支付寶")
         }
         if lower.contains("paypal") {
-            return (.fps, "#1D4ED8", "globe", "paypal")
+            return (.fps, skinGradient ?? "#1E3A8A,#1D4ED8,#0284C7", "globe", "paypal")
         }
         if lower.contains("現金") || lower.contains("cash") {
-            return (.cash, "#059669", "banknote.fill", "cash,現金")
+            return (.cash, skinGradient ?? "#065F46,#059669,#10B981", "banknote.fill", "cash,現金")
         }
-        if lower.contains("hsbc") || lower.contains("滙豐") {
-            return (.creditCard, "#DC2626", "creditcard.fill", "hsbc,滙豐")
+        if lower.contains("hsbc") || lower.contains("滙豐") || lower.contains("匯豐") {
+            return (.creditCard, skinGradient ?? "#881337,#DC2626,#1F2937", "creditcard.fill", "hsbc,滙豐")
         }
-        if lower.contains("hang seng") || lower.contains("恒生") {
-            return (.creditCard, "#059669", "creditcard.fill", "hang seng,恒生")
+        if lower.contains("hang seng") || lower.contains("恒生") || lower.contains("mmpower") {
+            return (.creditCard, skinGradient ?? "#064E3B,#059669,#10B981", "creditcard.fill", "hang seng,恒生")
         }
-        if lower.contains("amex") || lower.contains("american express") || lower == "ae" || lower.contains("美國運通") {
-            return (.creditCard, "#0284C7", "creditcard.fill", "amex,american express,ae,美國運通")
+        if lower.contains("amex") || lower.contains("american express") || lower == "ae" || lower.contains("美國運通") || lower.contains("explorer") {
+            return (.creditCard, skinGradient ?? "#075985,#0284C7,#38BDF8", "creditcard.fill", "amex,american express,ae,美國運通")
         }
         if lower.contains("citi") {
-            return (.creditCard, "#1E40AF", "creditcard.fill", "citi,citibank")
+            return (.creditCard, skinGradient ?? "#0F172A,#1D4ED8,#0EA5E9", "creditcard.fill", "citi,citibank")
         }
-        if lower.contains("standard chartered") || lower.contains("scb") || lower.contains("渣打") {
-            return (.creditCard, "#0F766E", "creditcard.fill", "scb,standard chartered,渣打")
+        if lower.contains("standard chartered") || lower.contains("scb") || lower.contains("渣打") || lower.contains("cathay") {
+            return (.creditCard, skinGradient ?? "#0F172A,#0F766E,#0284C7", "creditcard.fill", "scb,standard chartered,渣打")
         }
         if lower.contains("bochk") || lower.contains("中銀") {
-            return (.creditCard, "#991B1B", "creditcard.fill", "bochk,中銀")
+            return (.creditCard, skinGradient ?? "#450A0A,#991B1B,#B45309", "creditcard.fill", "bochk,中銀")
         }
         if lower.contains("mox") {
-            return (.creditCard, "#0D9488", "creditcard.fill", "mox")
+            return (.creditCard, skinGradient ?? "#0F4C5C,#0D9488,#06B6D4", "creditcard.fill", "mox")
         }
         if lower.contains("dbs") {
-            return (.creditCard, "#B91C1C", "creditcard.fill", "dbs")
+            return (.creditCard, skinGradient ?? "#111827,#27272A,#B91C1C", "creditcard.fill", "dbs")
         }
         if lower.contains("za") {
-            return (.creditCard, "#16A34A", "creditcard.fill", "za")
+            return (.creditCard, skinGradient ?? "#065F46,#16A34A,#22C55E", "creditcard.fill", "za")
         }
-        let palette = ["#1D4ED8", "#7C3AED", "#0284C7", "#0F766E", "#B91C1C", "#C2410C"]
-        let color = palette[abs(lower.hashValue) % palette.count]
-        return (.creditCard, color, "creditcard.fill", lower)
+        let gradientPalettes = [
+            "#0F172A,#1D4ED8,#0284C7",
+            "#1E1B4B,#5B21B6,#7C3AED",
+            "#082F49,#0369A1,#06B6D4",
+            "#064E3B,#0F766E,#14B8A6",
+            "#450A0A,#991B1B,#DC2626",
+            "#431407,#C2410C,#EA580C"
+        ]
+        let chosen = skinGradient ?? gradientPalettes[abs(lower.hashValue) % gradientPalettes.count]
+        return (.creditCard, chosen, "creditcard.fill", lower)
     }
 
     private func migrateWalletCardMerchantCleanupIfNeeded() {
